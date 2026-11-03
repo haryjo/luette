@@ -1,6 +1,24 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { ArrowRightIcon } from "@/components/icons";
+import { ArrowRightIcon, LayersIcon, PlugIcon, QrIcon } from "@/components/icons";
+
+const FEATURES = [
+  {
+    icon: LayersIcon,
+    title: "Plusieurs modèles",
+    text: "OpenAI, Anthropic ou toute API compatible OpenAI. Changez de modèle en pleine conversation.",
+  },
+  {
+    icon: PlugIcon,
+    title: "Vos propres agents",
+    text: "Branchez n'importe quel endpoint HTTP : URL, en-têtes et format de réponse configurables.",
+  },
+  {
+    icon: QrIcon,
+    title: "Partage en un scan",
+    text: "Un QR code avec un lien signé et temporaire. Vos testeurs discutent depuis leur téléphone.",
+  },
+];
 
 export default async function HomePage() {
   return (
@@ -38,6 +56,17 @@ export default async function HomePage() {
 
         </section>
 
+        <section className="features" aria-label="Fonctionnalités">
+          {FEATURES.map(({ icon: FeatureIcon, title, text }) => (
+            <article key={title} className="card feature">
+              <span className="feature-icon">
+                <FeatureIcon size={20} />
+              </span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </section>
       </main>
 
       <footer className="site-footer">Parley</footer>

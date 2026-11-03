@@ -296,3 +296,69 @@ button {
   box-shadow: var(--shadow);
 }
 
+/* Features */
+
+.features {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px 64px;
+  display: grid;
+  gap: 14px;
+}
+
+.feature {
+  padding: 22px;
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 16px;
+}
+
+.feature h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.feature p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.site-footer {
+  margin-top: auto;
+  padding: 24px 20px 32px;
+  text-align: center;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+@media (min-width: 720px) {
+  .features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: 1.25fr 1fr;
+    padding-top: 64px;
+    padding-bottom: 88px;
+    gap: 64px;
+  }
+
+  .share {
+    justify-self: end;
+  }
+}
+
