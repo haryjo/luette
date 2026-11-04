@@ -71,7 +71,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="site-footer">Parley</footer>
+      <footer className="site-footer">Parley · les clés API restent sur le serveur.</footer>
     </div>
   );
 }

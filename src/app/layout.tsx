@@ -6,6 +6,8 @@ import "@/styles/globals.css";
 export const metadata: Metadata = {
   title: { default: "Parley", template: "%s · Parley" },
   description: "Un espace simple pour tester des chats IA et les partager par QR code.",
+  applicationName: "Parley",
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
