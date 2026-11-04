@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { ArrowRightIcon, LayersIcon, PlugIcon, QrIcon } from "@/components/icons";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const FEATURES = [
   {
@@ -26,6 +27,7 @@ export default async function HomePage() {
       <header className="site-header">
         <Brand />
         <nav>
+          <ThemeToggle />
           <Link href="/chat" className="btn btn-ghost btn-sm">
             Ouvrir le chat
           </Link>
