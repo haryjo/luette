@@ -47,6 +47,24 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
   if (data.length) yield { event, data: data.join("\n") };
 }
 
+/** Plain text body, chunk by chunk. */
+export async function* readText(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const text = decoder.decode(value, { stream: true });
+      if (text) yield text;
+    }
+    const rest = decoder.decode();
+    if (rest) yield rest;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function tryParseJson(text: string): unknown {
   try {
     return JSON.parse(text);
