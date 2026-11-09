@@ -1,0 +1,171 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import { settings } from "@/lib/config";
+import { createAnthropicProvider } from "./anthropic";
+import { createCustomProvider } from "./custom";
+import { createDemoProvider } from "./demo";
+import { createOpenAIProvider } from "./openai";
+import type { ChatProvider, PublicProvider } from "./types";
+
+/*
+ * Providers come from two places, merged in this order:
+ *   1. environment variables (quick setup for the common cases);
+ *   2. an optional JSON file (PROVIDERS_CONFIG, default config/providers.json)
+ *      for several providers or custom chat APIs.
+ * In the JSON file, "${VAR}" is replaced by the environment variable VAR,
+ * so secrets stay in the environment.
+ */
+
+const list = (value: string | undefined, fallback: string[]) => {
+  const items = (value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return items.length ? items : fallback;
+};
+
+const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/, "id : minuscules, chiffres, - ou _");
+const stringMap = z.record(z.string(), z.string());
+const models = z.array(z.string().min(1)).min(1);
+
+const providerSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.enum(["openai", "openai-compatible"]),
+    id,
+    label: z.string().min(1),
+    baseUrl: z.url().default("https://api.openai.com/v1"),
+    apiKey: z.string().optional(),
+    models,
+    headers: stringMap.optional(),
+    params: z.record(z.string(), z.unknown()).optional(),
+  }),
+  z.object({
+    type: z.literal("anthropic"),
+    id,
+    label: z.string().min(1),
+    apiKey: z.string().min(1),
+    baseUrl: z.url().optional(),
+    models,
+    maxTokens: z.number().int().positive().optional(),
+    headers: stringMap.optional(),
+    params: z.record(z.string(), z.unknown()).optional(),
+  }),
+  z.object({
+    type: z.literal("custom"),
+    id,
+    label: z.string().min(1),
+    url: z.url(),
+    method: z.enum(["POST", "PUT"]).optional(),
+    headers: stringMap.optional(),
+    models: models.optional(),
+    body: z.unknown().optional(),
+    response: z
+      .object({
+        mode: z.enum(["json", "text", "sse", "ndjson"]).optional(),
+        path: z.string().optional(),
+        doneMarker: z.string().optional(),
+      })
+      .optional(),
+  }),
+]);
+
+const fileSchema = z.object({ providers: z.array(providerSchema) });
+
+type ProviderConfig = z.infer<typeof providerSchema>;
+
+/** Replaces "${VAR}" with process.env.VAR, recursively. */
+function interpolateEnv<T>(value: T): T {
+  if (typeof value === "string") {
+    return value.replace(/\$\{(\w+)\}/g, (_, name: string) => {
+      const resolved = process.env[name];
+      if (resolved === undefined) console.warn(`[parley] variable d'environnement manquante : ${name}`);
+      return resolved ?? "";
+    }) as T;
+  }
+  if (Array.isArray(value)) return value.map(interpolateEnv) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolateEnv(v)])) as T;
+  }
+  return value;
+}
+
+function fromEnv(): ProviderConfig[] {
+  const env = process.env;
+  const configs: ProviderConfig[] = [];
+
+  if (env.OPENAI_API_KEY) {
+    configs.push({
+      type: "openai",
+      id: "openai",
+      label: "OpenAI",
+      apiKey: env.OPENAI_API_KEY,
+      baseUrl: env.OPENAI_BASE_URL || "https://api.openai.com/v1",
+      models: list(env.OPENAI_MODELS, ["gpt-4o-mini"]),
+    });
+  }
+
+  if (env.ANTHROPIC_API_KEY) {
+    configs.push({
+      type: "anthropic",
+      id: "anthropic",
+      label: "Anthropic",
+      apiKey: env.ANTHROPIC_API_KEY,
+      models: list(env.ANTHROPIC_MODELS, ["claude-sonnet-4-5"]),
+    });
+  }
+
+  return configs;
+}
+
+function fromFile(): ProviderConfig[] {
+  const file = path.resolve(process.cwd(), settings.providersConfigPath);
+  if (!existsSync(file)) return [];
+  try {
+    const parsed = fileSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+    return interpolateEnv(parsed.providers);
+  } catch (error) {
+    console.error(`[parley] ${settings.providersConfigPath} invalide :`, error);
+    return [];
+  }
+}
+
+function build(config: ProviderConfig): ChatProvider {
+  switch (config.type) {
+    case "openai":
+    case "openai-compatible":
+      return createOpenAIProvider(config);
+    case "anthropic":
+      return createAnthropicProvider(config);
+    case "custom":
+      return createCustomProvider(config);
+  }
+}
+
+let cache: ChatProvider[] | null = null;
+
+/** All configured providers, built once per process. */
+export function getProviders(): ChatProvider[] {
+  if (cache) return cache;
+  const providers: ChatProvider[] = [];
+  const seen = new Set<string>();
+
+  for (const config of [...fromEnv(), ...fromFile()]) {
+    providers.push(build(config));
+  }
+
+  if (providers.length === 0) providers.push(createDemoProvider());
+  cache = providers;
+  return providers;
+}
+
+export function findProvider(providerId: string): ChatProvider | undefined {
+  return getProviders().find((p) => p.id === providerId);
+}
+
+export function publicProviders(): PublicProvider[] {
+  return getProviders().map(({ id, label, type, models, defaultModel }) => ({
+    id,
+    label,
+    type,
+    models,
+    defaultModel,
+  }));
+}
