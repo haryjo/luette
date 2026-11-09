@@ -1,0 +1,73 @@
+import { settings } from "@/lib/config";
+import { jsonError } from "@/lib/http";
+import { UpstreamError } from "@/lib/providers/errors";
+import { findProvider } from "@/lib/providers/registry";
+import { chatBodySchema } from "@/lib/validation";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * POST /api/chat
+ * Streams the reply as NDJSON events, one per line:
+ *   {"type":"delta","text":"…"}  {"type":"error","message":"…"}  {"type":"done"}
+ */
+export async function POST(request: Request) {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return jsonError(400, "Corps de requête JSON invalide.");
+  }
+  const parsed = chatBodySchema.safeParse(raw);
+  if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? "Requête invalide.");
+  const body = parsed.data;
+
+  const provider = findProvider(body.providerId);
+  if (!provider) return jsonError(404, "Fournisseur inconnu.");
+
+  const signal = request.signal;
+  const encoder = new TextEncoder();
+  const send = (controller: ReadableStreamDefaultController, event: object) =>
+    controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        for await (const text of provider.stream({
+          model: body.model,
+          messages: body.messages,
+          system: body.system?.trim() || undefined,
+          conversationId: body.conversationId,
+          signal,
+        })) {
+          send(controller, { type: "delta", text });
+        }
+        send(controller, { type: "done" });
+      } catch (error) {
+        if (request.signal.aborted) return; // client left, nothing to report
+        send(controller, { type: "error", message: describeError(error) });
+      } finally {
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+    },
+  });
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof UpstreamError) return error.message;
+  console.error("[parley] chat error:", error);
+  if (error instanceof TypeError) return "Impossible de joindre le fournisseur (réseau ou URL).";
+  return error instanceof Error ? error.message.slice(0, 300) : "Erreur inattendue.";
+}
