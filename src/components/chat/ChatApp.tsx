@@ -6,6 +6,7 @@ import { ArrowUpIcon, CheckIcon, CopyIcon, PlusIcon, RefreshIcon, SlidersIcon, S
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { streamChat } from "@/lib/client/chat-stream";
 import type { PublicProvider } from "@/lib/providers/types";
+import { Markdown } from "./Markdown";
 
 interface Message {
   id: string;
@@ -215,7 +216,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
                   <div className="msg-body">
                     {m.content ? (
                       <>
-                        <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{m.content}</p>
+                        <Markdown text={m.content} />
                         {m.pending && <span className="caret" aria-hidden="true" />}
                       </>
                     ) : m.pending ? (
