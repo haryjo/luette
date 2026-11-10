@@ -36,6 +36,12 @@ interface ChatAppProps {
   maxHistoryMessages: number;
 }
 
+const SUGGESTIONS = [
+  "Présente-toi en deux phrases.",
+  "Explique-moi ce qu'est un LLM simplement.",
+  "Donne-moi 3 idées de questions pour tester un agent.",
+];
+
 const uid = () => (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 24);
 const newConversation = (): Conversation => ({ id: uid(), messages: [], system: "" });
 
@@ -203,6 +209,13 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
                   Vous discutez avec <strong>{provider.label}</strong> · {selection.model}. Changez de modèle en haut à
                   droite.
                 </p>
+                <div className="suggestions">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s} type="button" className="suggestion" onClick={() => send(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
