@@ -86,6 +86,11 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
   const updateMessage = useCallback((id: string, patch: (m: Message) => Partial<Message>) => {
     setConversation((c) => ({
       ...c,
@@ -199,7 +204,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
         <ThemeToggle />
       </header>
 
-      <div className="messages" ref={scrollRef}>
+      <div className="messages" ref={scrollRef} onScroll={onScroll}>
         <div className="messages-inner" aria-live="polite">
           {messages.length === 0 ? (
             <div className="empty">
