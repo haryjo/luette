@@ -70,6 +70,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
   });
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -158,6 +159,16 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
     setConversation((c) => ({ ...newConversation(), system: c.system }));
     setInput("");
     textareaRef.current?.focus();
+  };
+
+  const copy = async (message: Message) => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedId(message.id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // clipboard not available
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -256,6 +267,11 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
                         {m.source}
                         {m.stopped && " · interrompu"}
                       </span>
+                      {m.content && (
+                        <button type="button" className="icon-btn" onClick={() => copy(m)} aria-label="Copier la réponse">
+                          {copiedId === m.id ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
