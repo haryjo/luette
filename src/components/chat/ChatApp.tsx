@@ -98,7 +98,8 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
     if (saved?.id && Array.isArray(saved.messages)) {
       setConversation({
         ...saved,
-        messages: saved.messages,
+        // A reply interrupted by a reload cannot resume.
+        messages: saved.messages.map((m) => (m.pending ? { ...m, pending: false, stopped: true } : m)),
       });
     }
     if (isValidSelection(savedSelection, providers)) setSelection(savedSelection);
