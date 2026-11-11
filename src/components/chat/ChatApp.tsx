@@ -152,6 +152,16 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
     void run(history, assistant.id);
   };
 
+  /** Re-asks the question that produced `assistantId` with the current model. */
+  const retry = (assistantId: string) => {
+    if (streaming) return;
+    const index = messages.findIndex((m) => m.id === assistantId);
+    if (index < 0) return;
+    const source = `${provider.label} · ${selection.model}`;
+    updateMessage(assistantId, () => ({ content: "", error: undefined, stopped: false, pending: true, source }));
+    void run(messages.slice(0, index), assistantId);
+  };
+
   const stop = () => abortRef.current?.abort();
 
   const reset = () => {
@@ -259,6 +269,9 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
                   {m.error && (
                     <div className="msg-error" role="alert">
                       <span style={{ flex: 1 }}>{m.error}</span>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => retry(m.id)} disabled={streaming}>
+                        <RefreshIcon size={14} /> Réessayer
+                      </button>
                     </div>
                   )}
                   {!m.pending && !m.error && (
@@ -270,6 +283,17 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
                       {m.content && (
                         <button type="button" className="icon-btn" onClick={() => copy(m)} aria-label="Copier la réponse">
                           {copiedId === m.id ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                        </button>
+                      )}
+                      {m.id === lastAssistantId && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => retry(m.id)}
+                          disabled={streaming}
+                          aria-label="Régénérer la réponse"
+                        >
+                          <RefreshIcon size={14} />
                         </button>
                       )}
                     </div>
