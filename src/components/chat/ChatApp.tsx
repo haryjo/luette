@@ -5,6 +5,7 @@ import { Brand } from "@/components/Brand";
 import { ArrowUpIcon, CheckIcon, CopyIcon, PlusIcon, RefreshIcon, SlidersIcon, StopIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { streamChat } from "@/lib/client/chat-stream";
+import { load, save } from "@/lib/client/storage";
 import type { PublicProvider } from "@/lib/providers/types";
 import { Markdown } from "./Markdown";
 
@@ -36,6 +37,9 @@ interface ChatAppProps {
   maxHistoryMessages: number;
 }
 
+const STORAGE_CONVERSATION = "parley:conversation";
+const STORAGE_SELECTION = "parley:selection";
+
 const SUGGESTIONS = [
   "Présente-toi en deux phrases.",
   "Explique-moi ce qu'est un LLM simplement.",
@@ -62,6 +66,12 @@ function buildHistory(messages: Message[], max: number) {
   return recent;
 }
 
+function isValidSelection(selection: Selection | null, providers: PublicProvider[]): selection is Selection {
+  return Boolean(
+    selection && providers.some((p) => p.id === selection.providerId && p.models.includes(selection.model)),
+  );
+}
+
 export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAppProps) {
   const [conversation, setConversation] = useState<Conversation>(newConversation);
   const [selection, setSelection] = useState<Selection>({
@@ -76,8 +86,33 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const restored = useRef(false);
 
   const { messages, system } = conversation;
+
+  // Restore the last conversation and model choice (client only, after hydration).
+  useEffect(() => {
+    const saved = load<Conversation | null>(STORAGE_CONVERSATION, null);
+    const savedSelection = load<Selection | null>(STORAGE_SELECTION, null);
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (saved?.id && Array.isArray(saved.messages)) {
+      setConversation({
+        ...saved,
+        messages: saved.messages,
+      });
+    }
+    if (isValidSelection(savedSelection, providers)) setSelection(savedSelection);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    restored.current = true;
+  }, [providers]);
+
+  useEffect(() => {
+    if (restored.current) save(STORAGE_CONVERSATION, conversation);
+  }, [conversation]);
+
+  useEffect(() => {
+    if (restored.current) save(STORAGE_SELECTION, selection);
+  }, [selection]);
 
   // Follow the stream, unless the user scrolled up to read.
   useEffect(() => {
