@@ -812,3 +812,9 @@ button {
   font-size: 12px;
 }
 
+@media (hover: none) {
+  .composer-hint .kbd-hint {
+    display: none;
+  }
+}
+

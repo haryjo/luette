@@ -222,7 +222,9 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    // On touch devices Enter inserts a new line; the send button submits.
+    const touch = window.matchMedia("(hover: none)").matches;
+    if (event.key === "Enter" && !event.shiftKey && !touch && !event.nativeEvent.isComposing) {
       event.preventDefault();
       send(input);
     }
