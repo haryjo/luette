@@ -434,6 +434,42 @@ button {
   }
 }
 
+.system-panel {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 14px;
+}
+
+.system-panel-inner {
+  max-width: var(--content);
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.system-panel label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.system-panel textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.system-panel textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 .messages {
   flex: 1;
   overflow-y: auto;

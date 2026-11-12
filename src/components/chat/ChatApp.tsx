@@ -80,6 +80,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
   });
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
+  const [showSystem, setShowSystem] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -150,6 +151,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
           providerId: selection.providerId,
           model: selection.model,
           conversationId: conversation.id,
+          system: system.trim() || undefined,
           messages: buildHistory(history, maxHistoryMessages),
         },
         (text) => updateMessage(assistantId, (m) => ({ content: m.content + text })),
@@ -255,11 +257,36 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
             </optgroup>
           ))}
         </select>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setShowSystem((v) => !v)}
+          aria-pressed={showSystem}
+          aria-label="Instructions système"
+          title="Instructions système"
+        >
+          <SlidersIcon size={17} />
+        </button>
         <button type="button" className="icon-btn" onClick={reset} aria-label="Nouvelle conversation" title="Nouvelle conversation">
           <PlusIcon />
         </button>
         <ThemeToggle />
       </header>
+
+      {showSystem && (
+        <div className="system-panel">
+          <div className="system-panel-inner">
+            <label htmlFor="system">Instructions système (optionnel)</label>
+            <textarea
+              id="system"
+              value={system}
+              placeholder="Ex. : Tu es un assistant concis qui répond en français."
+              maxLength={4000}
+              onChange={(e) => setConversation((c) => ({ ...c, system: e.target.value }))}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="messages" ref={scrollRef} onScroll={onScroll}>
         <div className="messages-inner" aria-live="polite">
