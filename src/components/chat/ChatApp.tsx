@@ -59,7 +59,9 @@ function buildHistory(messages: Message[], max: number) {
   for (const message of messages) {
     const content = message.content.trim();
     if (!content || message.error) continue;
-    history.push({ role: message.role, content });
+    const previous = history[history.length - 1];
+    if (previous?.role === message.role) previous.content += `\n\n${content}`;
+    else history.push({ role: message.role, content });
   }
   const recent = history.slice(-max);
   while (recent.length && recent[0].role !== "user") recent.shift();
