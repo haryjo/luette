@@ -408,8 +408,16 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
           )}
         </div>
         <p className="composer-hint">
-          <span className="kbd-hint">Entrée pour envoyer, Maj + Entrée pour aller à la ligne · </span>
-          Les réponses d&apos;une IA peuvent contenir des erreurs.
+          {tooLong ? (
+            <span style={{ color: "var(--danger)" }}>
+              {input.length} / {maxInputChars} caractères
+            </span>
+          ) : (
+            <>
+              <span className="kbd-hint">Entrée pour envoyer, Maj + Entrée pour aller à la ligne · </span>
+              Les réponses d&apos;une IA peuvent contenir des erreurs.
+            </>
+          )}
         </p>
       </form>
     </div>
