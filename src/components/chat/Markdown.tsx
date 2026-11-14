@@ -51,6 +51,19 @@ function renderBlocks(text: string): ReactNode[] {
       continue;
     }
 
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      blocks.push(<hr key={blocks.length} />);
+      i++;
+      continue;
+    }
+
+    if (/^\s*>/.test(line)) {
+      const quote: string[] = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
+      blocks.push(<blockquote key={blocks.length}>{renderBlocks(quote.join("\n"))}</blockquote>);
+      continue;
+    }
+
     const listMatch = line.match(/^\s*([-*+]|\d+[.)])\s+/);
     if (listMatch) {
       const ordered = /\d/.test(listMatch[1]);
