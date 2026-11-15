@@ -97,7 +97,7 @@ function renderBlocks(text: string): ReactNode[] {
   return blocks;
 }
 
-const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_)/g;
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\([^)\s]+\))/g;
 
 function renderInline(text: string): ReactNode[] {
   const parts = text.split(INLINE);
@@ -109,6 +109,17 @@ function renderInline(text: string): ReactNode[] {
     }
     if ((part.startsWith("*") || part.startsWith("_")) && part.length > 2 && part.at(-1) === part[0]) {
       return <em key={k}>{part.slice(1, -1)}</em>;
+    }
+    const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (link) {
+      const href = /^https?:\/\//i.test(link[2]) ? link[2] : undefined; // only http(s) links
+      return href ? (
+        <a key={k} href={href} target="_blank" rel="noopener noreferrer nofollow">
+          {link[1]}
+        </a>
+      ) : (
+        <Fragment key={k}>{link[1]}</Fragment>
+      );
     }
     return withBreaks(part, k);
   });
