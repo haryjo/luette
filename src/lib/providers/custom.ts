@@ -1,5 +1,5 @@
 import { assertOk, UpstreamError } from "./errors";
-import { readText, tryParseJson } from "./stream";
+import { readLines, readSse, readText, tryParseJson } from "./stream";
 import { extractText, renderTemplate } from "./template";
 import type { ChatProvider, ChatRequest } from "./types";
 
@@ -90,7 +90,23 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         return;
       }
 
+      const chunks =
+        mode === "sse"
+          ? mapAsync(readSse(response.body), (event) => event.data)
+          : readLines(response.body);
+
+      for await (const data of chunks) {
+        const line = data.trim();
+        if (!line) continue;
+        if (line === doneMarker) return;
+        const payload = tryParseJson(line);
+        const text = payload === undefined ? line : extractText(payload, path);
+        if (text) yield text;
+      }
     },
   };
 }
 
+async function* mapAsync<T, U>(source: AsyncIterable<T>, fn: (item: T) => U): AsyncGenerator<U> {
+  for await (const item of source) yield fn(item);
+}
