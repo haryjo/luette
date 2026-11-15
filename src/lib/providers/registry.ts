@@ -112,6 +112,17 @@ function fromEnv(): ProviderConfig[] {
     });
   }
 
+  if (env.COMPAT_BASE_URL) {
+    configs.push({
+      type: "openai-compatible",
+      id: "compat",
+      label: env.COMPAT_LABEL || "Compatible OpenAI",
+      baseUrl: env.COMPAT_BASE_URL,
+      apiKey: env.COMPAT_API_KEY || undefined,
+      models: list(env.COMPAT_MODELS, ["default"]),
+    });
+  }
+
   return configs;
 }
 
