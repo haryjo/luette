@@ -80,7 +80,8 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
       if (mode === "json") {
         const raw = await response.text();
         const payload = tryParseJson(raw);
-        const text = extractText(payload, path);
+        // Not JSON at all: show the raw body rather than failing.
+        const text = payload === undefined ? raw : extractText(payload, path);
         if (text === undefined) {
           throw new UpstreamError(
             `${options.label} : réponse reçue mais aucun texte trouvé. Configurez "response.path".`,
