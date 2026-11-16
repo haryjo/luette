@@ -87,6 +87,17 @@ function interpolateEnv<T>(value: T): T {
   return value;
 }
 
+function parseJsonEnv(name: string): unknown {
+  const raw = process.env[name];
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.warn(`[parley] ${name} n'est pas un JSON valide, ignoré.`);
+    return undefined;
+  }
+}
+
 function fromEnv(): ProviderConfig[] {
   const env = process.env;
   const configs: ProviderConfig[] = [];
@@ -120,6 +131,21 @@ function fromEnv(): ProviderConfig[] {
       baseUrl: env.COMPAT_BASE_URL,
       apiKey: env.COMPAT_API_KEY || undefined,
       models: list(env.COMPAT_MODELS, ["default"]),
+    });
+  }
+
+  if (env.CUSTOM_API_URL) {
+    configs.push({
+      type: "custom",
+      id: "custom",
+      label: env.CUSTOM_API_LABEL || "API personnalisée",
+      url: env.CUSTOM_API_URL,
+      headers: parseJsonEnv("CUSTOM_API_HEADERS") as Record<string, string> | undefined,
+      body: parseJsonEnv("CUSTOM_API_BODY"),
+      response: {
+        mode: (env.CUSTOM_API_RESPONSE_MODE as "json" | "text" | "sse" | "ndjson") || "json",
+        path: env.CUSTOM_API_RESPONSE_PATH || undefined,
+      },
     });
   }
 
