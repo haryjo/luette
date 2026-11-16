@@ -41,12 +41,37 @@ export function getPath(source: unknown, path: string): unknown {
   return current;
 }
 
+/** Common places where chat APIs put the reply, tried in order when no path is configured. */
+const COMMON_PATHS = [
+  "choices.0.delta.content",
+  "choices.0.message.content",
+  "choices.0.text",
+  "delta.text",
+  "reply",
+  "response",
+  "answer",
+  "output",
+  "text",
+  "content",
+  "message.content",
+  "message",
+  "data.reply",
+  "data.response",
+  "data.text",
+  "data.message",
+  "result",
+];
+
 /** Extracts the reply text from a parsed payload, with an explicit path or by guessing. */
 export function extractText(payload: unknown, path?: string): string | undefined {
   if (typeof payload === "string") return payload;
   if (path) {
     const value = getPath(payload, path);
     return typeof value === "string" ? value : value === undefined || value === null ? undefined : JSON.stringify(value);
+  }
+  for (const candidate of COMMON_PATHS) {
+    const value = getPath(payload, candidate);
+    if (typeof value === "string") return value;
   }
   return undefined;
 }
