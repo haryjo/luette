@@ -56,6 +56,8 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         lastMessage,
         system: system ?? "",
         conversationId: conversationId ?? "",
+        // messages including the system prompt, OpenAI style
+        chatMessages: system ? [{ role: "system", content: system }, ...messages] : messages,
       };
       const body = renderTemplate(options.body ?? DEFAULT_CUSTOM_BODY, vars);
 
