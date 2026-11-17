@@ -1,0 +1,48 @@
+{
+  "providers": [
+    {
+      "id": "openrouter",
+      "type": "openai-compatible",
+      "label": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKey": "${OPENROUTER_API_KEY}",
+      "models": ["meta-llama/llama-3.3-70b-instruct", "mistralai/mistral-small"]
+    },
+    {
+      "id": "ollama",
+      "type": "openai-compatible",
+      "label": "Ollama (local)",
+      "baseUrl": "http://host.docker.internal:11434/v1",
+      "models": ["llama3.2", "qwen2.5"]
+    },
+    {
+      "id": "my-agent",
+      "type": "custom",
+      "label": "Mon agent",
+      "url": "https://agent.example.com/api/chat",
+      "headers": { "Authorization": "Bearer ${MY_AGENT_TOKEN}" },
+      "body": {
+        "message": "{{lastMessage}}",
+        "history": "{{messages}}",
+        "sessionId": "{{conversationId}}"
+      },
+      "response": { "mode": "json", "path": "data.reply" }
+    },
+    {
+      "id": "webhook",
+      "type": "custom",
+      "label": "Workflow (webhook)",
+      "url": "https://automation.example.com/webhook/chat",
+      "body": { "chatInput": "{{lastMessage}}", "sessionId": "{{conversationId}}" },
+      "response": { "mode": "json", "path": "output" }
+    },
+    {
+      "id": "streaming-agent",
+      "type": "custom",
+      "label": "Agent en streaming (SSE)",
+      "url": "https://agent.example.com/api/stream",
+      "body": { "messages": "{{chatMessages}}" },
+      "response": { "mode": "sse", "path": "delta", "doneMarker": "[DONE]" }
+    }
+  ]
+}
