@@ -159,7 +159,8 @@ function fromFile(): ProviderConfig[] {
     const parsed = fileSchema.parse(JSON.parse(readFileSync(file, "utf8")));
     return interpolateEnv(parsed.providers);
   } catch (error) {
-    console.error(`[parley] ${settings.providersConfigPath} invalide :`, error);
+    const reason = error instanceof z.ZodError ? z.prettifyError(error) : String(error);
+    console.error(`[parley] ${settings.providersConfigPath} invalide :\n${reason}`);
     return [];
   }
 }
