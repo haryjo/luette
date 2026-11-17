@@ -185,6 +185,11 @@ export function getProviders(): ChatProvider[] {
   const seen = new Set<string>();
 
   for (const config of [...fromEnv(), ...fromFile()]) {
+    if (seen.has(config.id)) {
+      console.warn(`[parley] fournisseur "${config.id}" défini deux fois, seul le premier est gardé.`);
+      continue;
+    }
+    seen.add(config.id);
     providers.push(build(config));
   }
 
