@@ -25,6 +25,7 @@ export async function POST(request: Request) {
 
   const provider = findProvider(body.providerId);
   if (!provider) return jsonError(404, "Fournisseur inconnu.");
+  if (!provider.models.includes(body.model)) return jsonError(400, "Modèle non disponible pour ce fournisseur.");
 
   const signal = request.signal;
   const encoder = new TextEncoder();
