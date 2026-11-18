@@ -10,6 +10,8 @@ export interface OpenAIProviderOptions {
   apiKey?: string;
   models: string[];
   headers?: Record<string, string>;
+  /** Extra fields merged into the request body (temperature, max_tokens…). */
+  params?: Record<string, unknown>;
 }
 
 /**
@@ -36,6 +38,7 @@ export function createOpenAIProvider(options: OpenAIProviderOptions): ChatProvid
           ...options.headers,
         },
         body: JSON.stringify({
+          ...options.params,
           model,
           stream: true,
           messages: system ? [{ role: "system", content: system }, ...messages] : messages,
