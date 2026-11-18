@@ -51,6 +51,7 @@ export function createAnthropicProvider(options: AnthropicProviderOptions): Chat
           | { delta?: { type?: string; text?: string }; error?: { message?: string } }
           | undefined;
         if (event === "error") throw new Error(payload?.error?.message ?? "Erreur du flux Anthropic");
+        if (event === "message_stop") return;
         if (event === "content_block_delta" && payload?.delta?.type === "text_delta" && payload.delta.text) {
           yield payload.delta.text;
         }
