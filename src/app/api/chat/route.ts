@@ -27,7 +27,8 @@ export async function POST(request: Request) {
   if (!provider) return jsonError(404, "Fournisseur inconnu.");
   if (!provider.models.includes(body.model)) return jsonError(400, "Modèle non disponible pour ce fournisseur.");
 
-  const signal = request.signal;
+  // Abort upstream when the client disconnects or the timeout is reached.
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(settings.upstreamTimeoutSec * 1000)]);
   const encoder = new TextEncoder();
   const send = (controller: ReadableStreamDefaultController, event: object) =>
     controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
@@ -68,6 +69,9 @@ export async function POST(request: Request) {
 
 function describeError(error: unknown): string {
   if (error instanceof UpstreamError) return error.message;
+  if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
+    return "Le fournisseur a mis trop de temps à répondre.";
+  }
   console.error("[parley] chat error:", error);
   if (error instanceof TypeError) return "Impossible de joindre le fournisseur (réseau ou URL).";
   return error instanceof Error ? error.message.slice(0, 300) : "Erreur inattendue.";
