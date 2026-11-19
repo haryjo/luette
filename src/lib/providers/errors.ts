@@ -28,6 +28,7 @@ export async function assertOk(response: Response, providerLabel: string): Promi
   } catch {
     // ignore body read errors
   }
+  const status = response.status === 429 ? 429 : 502;
   const suffix = detail ? `: ${detail.slice(0, 300)}` : "";
-  throw new UpstreamError(`${providerLabel} a répondu ${response.status}${suffix}`);
+  throw new UpstreamError(`${providerLabel} a répondu ${response.status}${suffix}`, status);
 }
