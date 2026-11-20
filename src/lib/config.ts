@@ -28,6 +28,10 @@ export const settings = {
   shareDefaultHours: int("SHARE_TTL_HOURS", 24, 1, 24 * 30),
   shareMaxHours: int("SHARE_MAX_TTL_HOURS", 168, 1, 24 * 30),
 
+  rateLimitMax: int("RATE_LIMIT_MAX", 20),
+  rateLimitWindowSec: int("RATE_LIMIT_WINDOW_SECONDS", 60),
+  rateLimitGlobalMax: int("RATE_LIMIT_GLOBAL_MAX", 300),
+
   maxInputChars: int("MAX_INPUT_CHARS", 4000, 100, 100_000),
   maxHistoryMessages: int("MAX_HISTORY_MESSAGES", 40, 2, 500),
   maxSystemChars: int("MAX_SYSTEM_CHARS", 4000, 0, 100_000),
