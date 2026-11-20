@@ -384,6 +384,61 @@ button {
   }
 }
 
+/* ---------- Access page ---------- */
+
+.center-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 20px;
+}
+
+.access-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.access-card h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.access-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.field {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  transition: border-color 0.2s var(--ease);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.alert {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 14px;
+}
+
 /* ---------- Chat ---------- */
 
 .chat {
