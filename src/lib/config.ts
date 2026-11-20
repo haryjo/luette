@@ -10,11 +10,31 @@ function int(name: string, fallback: number, min = 1, max = Number.MAX_SAFE_INTE
   return Math.min(Math.max(value, min), max);
 }
 
+function bool(name: string, fallback = false): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  return ["1", "true", "yes", "on"].includes(raw);
+}
+
 export const settings = {
+  /** When set, the chat is private: visitors need this code or a share link. */
+  accessCode: process.env.ACCESS_CODE?.trim() || "",
+  /** Public base URL used in share links / QR codes (e.g. http://192.168.1.20:3000). */
+  publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/+$/, "") || "",
+  /** Trust X-Forwarded-For / X-Real-IP (enable only behind a reverse proxy you control). */
+  trustProxy: bool("TRUST_PROXY"),
+
+  ownerSessionHours: int("SESSION_TTL_HOURS", 12, 1, 24 * 30),
+  shareDefaultHours: int("SHARE_TTL_HOURS", 24, 1, 24 * 30),
+  shareMaxHours: int("SHARE_MAX_TTL_HOURS", 168, 1, 24 * 30),
+
   maxInputChars: int("MAX_INPUT_CHARS", 4000, 100, 100_000),
   maxHistoryMessages: int("MAX_HISTORY_MESSAGES", 40, 2, 500),
   maxSystemChars: int("MAX_SYSTEM_CHARS", 4000, 0, 100_000),
   upstreamTimeoutSec: int("UPSTREAM_TIMEOUT_SECONDS", 90, 5, 600),
 
   providersConfigPath: process.env.PROVIDERS_CONFIG?.trim() || "config/providers.json",
+  enableDemoProvider: bool("ENABLE_DEMO_PROVIDER"),
 } as const;
+
+export const accessRequired = settings.accessCode.length > 0;
