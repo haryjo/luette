@@ -30,3 +30,10 @@ export const chatBodySchema = z.object({
 
 export type ChatBody = z.infer<typeof chatBodySchema>;
 
+export const accessBodySchema = z.object({
+  code: z.string().min(1).max(200),
+});
+
+export const shareBodySchema = z.object({
+  hours: z.number().int().min(1).max(settings.shareMaxHours).optional(),
+});
