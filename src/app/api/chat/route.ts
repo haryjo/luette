@@ -2,6 +2,7 @@ import { settings } from "@/lib/config";
 import { jsonError } from "@/lib/http";
 import { UpstreamError } from "@/lib/providers/errors";
 import { findProvider } from "@/lib/providers/registry";
+import { getViewer } from "@/lib/security/session";
 import { chatBodySchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -13,6 +14,9 @@ export const dynamic = "force-dynamic";
  *   {"type":"delta","text":"…"}  {"type":"error","message":"…"}  {"type":"done"}
  */
 export async function POST(request: Request) {
+  const viewer = await getViewer();
+  if (!viewer.allowed) return jsonError(401, "Accès refusé. Scannez un QR code valide ou saisissez le code d'accès.");
+
   let raw: unknown;
   try {
     raw = await request.json();
