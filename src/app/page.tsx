@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { ArrowRightIcon, LayersIcon, PlugIcon, QrIcon } from "@/components/icons";
+import { SharePanel } from "@/components/SharePanel";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { accessRequired, settings } from "@/lib/config";
+import { getViewer } from "@/lib/security/session";
 
 const FEATURES = [
   {
@@ -22,6 +25,8 @@ const FEATURES = [
 ];
 
 export default async function HomePage() {
+  const viewer = await getViewer();
+
   return (
     <div className="site">
       <header className="site-header">
@@ -53,9 +58,20 @@ export default async function HomePage() {
               <Link href="/chat" className="btn btn-primary">
                 Commencer à discuter <ArrowRightIcon size={18} />
               </Link>
+              {accessRequired && !viewer.allowed && (
+                <Link href="/access" className="btn btn-ghost">
+                  Code d&apos;accès
+                </Link>
+              )}
             </div>
           </div>
 
+          <SharePanel
+            canShare={viewer.canShare}
+            privateMode={accessRequired}
+            defaultHours={settings.shareDefaultHours}
+            maxHours={settings.shareMaxHours}
+          />
         </section>
 
         <section className="features" aria-label="Fonctionnalités">
