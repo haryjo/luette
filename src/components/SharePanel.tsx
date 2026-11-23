@@ -102,6 +102,24 @@ export function SharePanel({ canShare, privateMode, defaultHours, maxHours }: Sh
         </div>
       )}
 
+      {privateMode && (
+        <div className="share-controls">
+          <label htmlFor="share-duration">Validité</label>
+          <select
+            id="share-duration"
+            className="select"
+            value={hours}
+            onChange={(e) => setHours(Number(e.target.value))}
+          >
+            {durations.map((d) => (
+              <option key={d.hours} value={d.hours}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+          {expires && <span style={{ width: "100%" }}>Expire le {expires}</span>}
+        </div>
+      )}
     </section>
   );
 }
