@@ -26,6 +26,7 @@ export async function streamChat(
 
   if (!response.ok || !response.body) {
     const json = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new ChatRequestError("Session expirée. Rescannez le QR code ou saisissez le code d'accès.");
     throw new ChatRequestError(json.error ?? `Erreur ${response.status}`);
   }
 
