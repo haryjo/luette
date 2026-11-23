@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CheckIcon, CopyIcon, RefreshIcon } from "./icons";
+import { CheckIcon, CopyIcon, LockIcon, RefreshIcon } from "./icons";
 
 interface ShareData {
   url: string;
@@ -66,6 +67,28 @@ export function SharePanel({ canShare, privateMode, defaultHours, maxHours }: Sh
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
+
+  if (!canShare) {
+    return (
+      <section className="card share" aria-labelledby="share-title">
+        <div className="share-head">
+          <div>
+            <h2 id="share-title">Partager par QR code</h2>
+            <p>Réservé au propriétaire de cet espace.</p>
+          </div>
+        </div>
+        <div className="qr-placeholder">
+          <div>
+            <LockIcon size={28} />
+            <p style={{ margin: "10px 0 16px" }}>Saisissez le code d&apos;accès pour générer un QR code temporaire.</p>
+            <Link href="/access?next=/" className="btn btn-ghost btn-sm">
+              J&apos;ai un code
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const expires = data?.expiresAt
     ? new Date(data.expiresAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })

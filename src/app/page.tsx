@@ -6,6 +6,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { accessRequired, settings } from "@/lib/config";
 import { getViewer } from "@/lib/security/session";
 
+export const dynamic = "force-dynamic";
+
 const FEATURES = [
   {
     icon: LayersIcon,
