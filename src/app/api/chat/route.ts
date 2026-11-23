@@ -2,6 +2,8 @@ import { settings } from "@/lib/config";
 import { jsonError } from "@/lib/http";
 import { UpstreamError } from "@/lib/providers/errors";
 import { findProvider } from "@/lib/providers/registry";
+import { clientIp } from "@/lib/security/ip";
+import { rateLimit } from "@/lib/security/rate-limit";
 import { getViewer } from "@/lib/security/session";
 import { chatBodySchema } from "@/lib/validation";
 
@@ -16,6 +18,23 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const viewer = await getViewer();
   if (!viewer.allowed) return jsonError(401, "Accès refusé. Scannez un QR code valide ou saisissez le code d'accès.");
+
+  // Rate limiting: per device (session) or IP, plus a global ceiling.
+  const key = viewer.sid ? `chat:sid:${viewer.sid}` : `chat:ip:${clientIp(request)}`;
+  for (const [bucket, max] of [
+    [key, settings.rateLimitMax],
+    ["chat:global", settings.rateLimitGlobalMax],
+  ] as const) {
+    const limit = rateLimit(bucket, max, settings.rateLimitWindowSec);
+    if (!limit.ok) {
+      return jsonError(
+        429,
+        `Trop de messages. Réessayez dans ${limit.retryAfter} s.`,
+        { retryAfter: limit.retryAfter },
+        { "Retry-After": String(limit.retryAfter) },
+      );
+    }
+  }
 
   let raw: unknown;
   try {
