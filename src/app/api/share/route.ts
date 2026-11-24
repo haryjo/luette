@@ -39,5 +39,8 @@ export async function POST(request: Request) {
     color: { dark: "#0b0b0fff", light: "#ffffffff" },
   });
 
-  return Response.json({ url, svg, expiresAt, maxHours: settings.shareMaxHours });
+  return Response.json(
+    { url, svg, expiresAt, maxHours: settings.shareMaxHours },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
