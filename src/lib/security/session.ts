@@ -31,13 +31,13 @@ export async function getViewer(): Promise<Viewer> {
 }
 
 /** Writes the signed session cookie. Its lifetime matches the token expiration. */
-export async function setSessionCookie(payload: Omit<TokenPayload, "k">) {
+export async function setSessionCookie(payload: Omit<TokenPayload, "k">, secure: boolean) {
   const token = await signToken({ ...payload, k: "session" });
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure,
     path: "/",
     expires: new Date(payload.exp * 1000),
   });
@@ -48,3 +48,9 @@ export async function clearSessionCookie() {
   store.delete(SESSION_COOKIE);
 }
 
+/** Cookies are marked `Secure` only when the request came over HTTPS. */
+export function isHttps(request: Request): boolean {
+  const forwarded = request.headers.get("x-forwarded-proto");
+  if (forwarded) return forwarded.split(",")[0].trim() === "https";
+  return new URL(request.url).protocol === "https:";
+}

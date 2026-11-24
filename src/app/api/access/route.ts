@@ -3,7 +3,7 @@ import { jsonError } from "@/lib/http";
 import { safeEqual } from "@/lib/security/compare";
 import { clientIp } from "@/lib/security/ip";
 import { rateLimit } from "@/lib/security/rate-limit";
-import { clearSessionCookie, setSessionCookie } from "@/lib/security/session";
+import { clearSessionCookie, isHttps, setSessionCookie } from "@/lib/security/session";
 import { nowSeconds, randomId } from "@/lib/security/token";
 import { accessBodySchema } from "@/lib/validation";
 
@@ -28,6 +28,7 @@ export async function POST(request: Request) {
 
   await setSessionCookie(
     { r: "owner", sid: randomId(), exp: nowSeconds() + settings.ownerSessionHours * 3600 },
+    isHttps(request),
   );
   return Response.json({ ok: true });
 }

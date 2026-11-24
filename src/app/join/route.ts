@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessRequired } from "@/lib/config";
-import { setSessionCookie } from "@/lib/security/session";
+import { isHttps, setSessionCookie } from "@/lib/security/session";
 import { randomId, verifyToken } from "@/lib/security/token";
 
 export const runtime = "nodejs";
@@ -20,6 +20,6 @@ export async function GET(request: Request) {
   if (!share) return redirect("/access?error=link");
 
   // Each device gets its own sid, so rate limits apply per phone.
-  await setSessionCookie({ r: "guest", sid: randomId(), exp: share.exp });
+  await setSessionCookie({ r: "guest", sid: randomId(), exp: share.exp }, isHttps(request));
   return redirect("/chat");
 }
