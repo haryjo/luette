@@ -1,0 +1,13 @@
+services:
+  parley:
+    build: .
+    image: parley:latest
+    container_name: parley
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      # Optional: several providers / custom chat APIs (see README).
+      - ./config:/app/config:ro
