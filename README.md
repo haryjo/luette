@@ -44,3 +44,27 @@ docker compose up -d --build
 
 ---
 
+## Variables d'environnement
+
+Toutes les variables sont facultatives. Le fichier [`.env.example`](.env.example) les documente une à une.
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `PUBLIC_URL` | URL de la requête | Adresse utilisée dans les liens et QR codes |
+| `ACCESS_CODE` | vide | Active le mode privé : code du propriétaire |
+| `AUTH_SECRET` | dérivé du code | Secret de signature des sessions et liens (32+ caractères) |
+| `SESSION_TTL_HOURS` | `12` | Durée de la session propriétaire |
+| `SHARE_TTL_HOURS` / `SHARE_MAX_TTL_HOURS` | `24` / `168` | Durée par défaut et maximale d'un lien de partage |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | `20` / `60` | Messages autorisés par appareil et par fenêtre |
+| `RATE_LIMIT_GLOBAL_MAX` | `300` | Plafond pour toute l'instance sur la même fenêtre |
+| `MAX_INPUT_CHARS` | `4000` | Longueur maximale d'un message |
+| `MAX_HISTORY_MESSAGES` | `40` | Nombre de messages d'historique envoyés au modèle |
+| `UPSTREAM_TIMEOUT_SECONDS` | `90` | Délai maximal d'une réponse du fournisseur |
+| `TRUST_PROXY` | `false` | Faire confiance à `X-Forwarded-For` (derrière un reverse proxy) |
+| `PROVIDERS_CONFIG` | `config/providers.json` | Fichier de configuration des fournisseurs |
+| `ENABLE_DEMO_PROVIDER` | `false` | Garder le modèle démo à côté des vrais fournisseurs |
+
+Les variables des fournisseurs sont détaillées ci-dessous.
+
+---
+
