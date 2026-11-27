@@ -86,6 +86,7 @@ export async function POST(request: Request) {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no", // disable proxy buffering (nginx)
     },
   });
 }
