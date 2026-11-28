@@ -152,3 +152,92 @@ Le fichier est validé au démarrage ; en cas d'erreur, le détail s'affiche dan
 
 ---
 
+## Brancher une API de chat personnalisée
+
+Le type `custom` permet de tester n'importe quel agent exposé en HTTP : votre propre backend, un webhook d'outil d'automatisation, une fonction serverless…
+
+Parley envoie une requête `POST` (ou `PUT`) dont le corps est construit à partir d'un **modèle JSON**, puis lit la réponse selon un **mode**.
+
+### Variables disponibles dans le modèle de corps
+
+| Variable | Contenu |
+| --- | --- |
+| `{{lastMessage}}` | Dernier message de l'utilisateur (texte) |
+| `{{messages}}` | Historique `[{ "role": "user" \| "assistant", "content": "..." }]` |
+| `{{chatMessages}}` | Historique précédé du message `system`, au format OpenAI |
+| `{{system}}` | Instructions système saisies dans l'interface |
+| `{{conversationId}}` | Identifiant stable de la conversation (pratique pour la mémoire côté agent) |
+| `{{model}}` | Modèle choisi dans le sélecteur |
+
+Une valeur qui vaut exactement `"{{messages}}"` est remplacée par le tableau lui-même ; à l'intérieur d'une chaîne plus longue, la variable est insérée sous forme de texte. Sans modèle, le corps envoyé est :
+
+```json
+{ "message": "{{lastMessage}}", "messages": "{{messages}}", "conversationId": "{{conversationId}}" }
+```
+
+### Modes de réponse
+
+| `response.mode` | Réponse attendue | Lecture |
+| --- | --- | --- |
+| `json` (défaut) | Un objet JSON | Texte lu à `response.path` |
+| `text` | Texte brut, éventuellement en flux | Affiché tel quel, au fil de l'eau |
+| `sse` | Server-Sent Events (`data: {...}`) | Chaque `data` lu à `response.path`, arrêt sur `[DONE]` |
+| `ndjson` | Une ligne JSON par fragment | Chaque ligne lue à `response.path` |
+
+`response.path` est un chemin à points : `data.reply`, `choices.0.message.content`… S'il est absent, Parley cherche le texte dans les champs courants (`reply`, `response`, `answer`, `output`, `text`, `content`, `message`, `choices.0.message.content`, etc.).
+
+### Exemple 1 : agent qui répond en JSON
+
+Votre API reçoit `{"message": "Bonjour", "sessionId": "abc"}` et répond `{"data": {"reply": "Salut !"}}`.
+
+```json
+{
+  "id": "my-agent",
+  "type": "custom",
+  "label": "Mon agent",
+  "url": "https://agent.example.com/api/chat",
+  "headers": { "Authorization": "Bearer ${MY_AGENT_TOKEN}" },
+  "body": { "message": "{{lastMessage}}", "sessionId": "{{conversationId}}" },
+  "response": { "mode": "json", "path": "data.reply" }
+}
+```
+
+### Exemple 2 : webhook d'un outil d'automatisation
+
+```json
+{
+  "id": "workflow",
+  "type": "custom",
+  "label": "Workflow",
+  "url": "https://automation.example.com/webhook/chat",
+  "body": { "chatInput": "{{lastMessage}}", "sessionId": "{{conversationId}}" },
+  "response": { "path": "output" }
+}
+```
+
+### Exemple 3 : agent en streaming (SSE)
+
+L'API émet `data: {"delta": "Bon"}`, `data: {"delta": "jour"}`, puis `data: [DONE]`.
+
+```json
+{
+  "id": "streaming-agent",
+  "type": "custom",
+  "label": "Agent streaming",
+  "url": "https://agent.example.com/api/stream",
+  "body": { "messages": "{{chatMessages}}", "model": "{{model}}" },
+  "response": { "mode": "sse", "path": "delta" }
+}
+```
+
+### Sans fichier : une API personnalisée via `.env`
+
+```env
+CUSTOM_API_LABEL=Mon agent
+CUSTOM_API_URL=https://agent.example.com/api/chat
+CUSTOM_API_HEADERS={"Authorization":"Bearer xxx"}
+CUSTOM_API_BODY={"message":"{{lastMessage}}","sessionId":"{{conversationId}}"}
+CUSTOM_API_RESPONSE_MODE=json
+CUSTOM_API_RESPONSE_PATH=data.reply
+```
+
