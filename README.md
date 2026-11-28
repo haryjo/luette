@@ -106,3 +106,49 @@ COMPAT_BASE_URL=http://localhost:11434/v1          # en local
 COMPAT_MODELS=llama3.2
 ```
 
+### Plusieurs fournisseurs : le fichier de configuration
+
+Pour déclarer autant de fournisseurs que vous voulez, créez `config/providers.json` à partir de [`config/providers.example.json`](config/providers.example.json). Les fournisseurs du fichier s'ajoutent à ceux des variables d'environnement.
+
+Dans ce fichier, `${NOM}` est remplacé par la variable d'environnement `NOM` : les secrets restent dans `.env`.
+
+```json
+{
+  "providers": [
+    {
+      "id": "openrouter",
+      "type": "openai-compatible",
+      "label": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKey": "${OPENROUTER_API_KEY}",
+      "models": ["meta-llama/llama-3.3-70b-instruct"],
+      "params": { "temperature": 0.7 }
+    },
+    {
+      "id": "claude",
+      "type": "anthropic",
+      "label": "Claude",
+      "apiKey": "${ANTHROPIC_API_KEY}",
+      "models": ["claude-sonnet-4-5"],
+      "maxTokens": 4096
+    }
+  ]
+}
+```
+
+| Champ | Types | Description |
+| --- | --- | --- |
+| `id` | tous | Identifiant unique (minuscules, chiffres, `-`, `_`) |
+| `type` | tous | `openai`, `openai-compatible`, `anthropic` ou `custom` |
+| `label` | tous | Nom affiché dans le sélecteur |
+| `models` | tous | Liste des modèles (facultatif pour `custom`) |
+| `baseUrl` | openai, anthropic | URL de base de l'API |
+| `apiKey` | openai, anthropic | Clé API, de préférence `"${VARIABLE}"` |
+| `headers` | tous | En-têtes HTTP supplémentaires |
+| `params` | openai, anthropic | Champs ajoutés au corps de la requête (`temperature`, `top_p`…) |
+| `maxTokens` | anthropic | `max_tokens` (2048 par défaut) |
+
+Le fichier est validé au démarrage ; en cas d'erreur, le détail s'affiche dans les logs du serveur et le fichier est ignoré. Redémarrez le serveur après une modification.
+
+---
+
