@@ -68,3 +68,41 @@ Les variables des fournisseurs sont détaillées ci-dessous.
 
 ---
 
+## Fournisseurs LLM
+
+Un fournisseur apparaît dans le sélecteur dès que sa clé ou son URL est définie. La liste des modèles est séparée par des virgules ; le premier est celui par défaut.
+
+### OpenAI
+
+```env
+OPENAI_API_KEY=sk-...
+OPENAI_MODELS=gpt-4o-mini,gpt-4o
+```
+
+### Anthropic
+
+```env
+ANTHROPIC_API_KEY=sk-ant-...
+ANTHROPIC_MODELS=claude-sonnet-4-5,claude-haiku-4-5
+```
+
+### Toute API compatible OpenAI
+
+OpenRouter, Groq, Mistral, Together, DeepSeek, Ollama, LM Studio, vLLM… : il suffit de l'URL de base (celle qui précède `/chat/completions`).
+
+```env
+COMPAT_LABEL=Groq
+COMPAT_BASE_URL=https://api.groq.com/openai/v1
+COMPAT_API_KEY=gsk_...
+COMPAT_MODELS=llama-3.3-70b-versatile
+```
+
+Exemple avec Ollama installé sur votre machine :
+
+```env
+COMPAT_LABEL=Ollama
+COMPAT_BASE_URL=http://localhost:11434/v1          # en local
+# COMPAT_BASE_URL=http://host.docker.internal:11434/v1   # depuis Docker
+COMPAT_MODELS=llama3.2
+```
+
