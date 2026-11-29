@@ -241,3 +241,17 @@ CUSTOM_API_RESPONSE_MODE=json
 CUSTOM_API_RESPONSE_PATH=data.reply
 ```
 
+### Tester son API à la main
+
+Parley expose lui-même une route de chat ; pratique pour vérifier qu'un fournisseur répond :
+
+```bash
+curl -N http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"providerId":"my-agent","model":"default","messages":[{"role":"user","content":"Bonjour"}]}'
+```
+
+La réponse est un flux NDJSON : `{"type":"delta","text":"..."}`, puis `{"type":"done"}` ou `{"type":"error","message":"..."}`.
+
+---
+
