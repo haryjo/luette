@@ -279,3 +279,43 @@ Autres protections :
 
 ---
 
+## Docker
+
+```bash
+cp .env.example .env          # configurez vos clés
+docker compose up -d --build  # http://localhost:3000
+docker compose logs -f        # suivre les logs
+docker compose down           # arrêter
+```
+
+- L'image utilise la sortie `standalone` de Next.js : seul le serveur compilé est copié, exécuté par un utilisateur non root, avec un healthcheck sur `/api/health`.
+- Le dossier `./config` est monté en lecture seule dans le conteneur : placez-y `providers.json`.
+- Le port publié se règle avec `PORT` dans `.env`.
+- Pour joindre un serveur de modèles qui tourne sur la machine hôte (Ollama, LM Studio), utilisez `http://host.docker.internal:<port>`.
+
+---
+
+## Déploiement
+
+**Sur un serveur (VPS) avec Docker**
+
+1. Copiez le projet, créez `.env` avec `ACCESS_CODE`, `AUTH_SECRET` et `PUBLIC_URL=https://chat.votre-domaine.com`.
+2. `docker compose up -d --build`.
+3. Placez un reverse proxy HTTPS devant (Caddy, Traefik, nginx), puis `TRUST_PROXY=true`.
+
+Exemple minimal avec Caddy :
+
+```
+chat.votre-domaine.com {
+  reverse_proxy localhost:3000
+}
+```
+
+Avec nginx, gardez le streaming actif : `proxy_buffering off;` (Parley envoie déjà `X-Accel-Buffering: no`).
+
+**Sur une plateforme Node.js** (Railway, Render, Fly.io, Dokploy, Coolify…) : déployez le dépôt tel quel avec le `Dockerfile`, ou avec `npm run build` puis `npm start`, et renseignez les variables d'environnement dans l'interface de la plateforme.
+
+**Sur Vercel** : l'application fonctionne, mais la limitation du débit en mémoire n'est pas partagée entre les fonctions et les réponses longues dépendent de la durée maximale des fonctions de votre offre.
+
+---
+
