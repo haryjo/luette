@@ -319,3 +319,61 @@ Avec nginx, gardez le streaming actif : `proxy_buffering off;` (Parley envoie d�
 
 ---
 
+## Partie développeur
+
+### Scripts
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Serveur de développement sur http://localhost:3000 |
+| `npm run build` | Build de production (sortie `standalone`) |
+| `npm start` | Serveur de production après build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Vérification TypeScript |
+
+Pour tester depuis un téléphone pendant le développement : `npm run dev -- -H 0.0.0.0` et `PUBLIC_URL=http://<ip-locale>:3000`.
+
+### Structure
+
+```
+src/
+├── app/
+│   ├── page.tsx              Accueil (présentation + QR code)
+│   ├── chat/page.tsx         Page de chat (charge les fournisseurs côté serveur)
+│   ├── access/               Saisie du code d'accès
+│   ├── join/route.ts         Cible du QR code : jeton → cookie de session
+│   └── api/
+│       ├── chat/route.ts     Envoi d'un message, réponse en flux NDJSON
+│       ├── share/route.ts    Création du lien de partage + QR code SVG
+│       ├── access/route.ts   Connexion / déconnexion du propriétaire
+│       └── health/route.ts   Sonde de santé
+├── components/
+│   ├── chat/                 ChatApp (état, streaming), Markdown
+│   ├── SharePanel.tsx        Carte QR code
+│   └── ThemeToggle.tsx, Brand.tsx, icons.tsx
+├── lib/
+│   ├── config.ts             Lecture des variables d'environnement
+│   ├── validation.ts         Schémas zod des requêtes
+│   ├── providers/            Fournisseurs (openai, anthropic, custom, demo) + registre
+│   ├── security/             Jetons signés, session, rate limiting, IP
+│   └── client/               Code navigateur (lecture du flux, localStorage)
+├── proxy.ts                  Protection de /chat et /api/chat en mode privé
+└── styles/globals.css        Thème et styles
+config/providers.example.json Exemple de configuration multi-fournisseurs
+```
+
+### Fonctionnement d'un message
+
+1. `ChatApp` envoie `POST /api/chat` avec le fournisseur, le modèle, l'historique et les instructions système.
+2. La route vérifie la session, applique le rate limiting, valide le corps puis appelle `provider.stream()`.
+3. Chaque fragment de texte est renvoyé en NDJSON ; l'interface l'ajoute au message en cours.
+4. Si l'utilisateur arrête ou quitte la page, la requête vers le fournisseur est annulée (`AbortSignal`).
+
+### Conventions
+
+- TypeScript strict, App Router, composants serveur par défaut ; `"use client"` uniquement pour l'interactivité.
+- Aucun secret dans le code client : tout ce qui touche aux fournisseurs vit dans `src/lib/providers` et n'est importé que côté serveur.
+- Commits au format conventionnel (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
+
+---
+
