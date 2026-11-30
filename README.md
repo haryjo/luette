@@ -255,3 +255,27 @@ La réponse est un flux NDJSON : `{"type":"delta","text":"..."}`, puis `{"type":
 
 ---
 
+## Sécurité et partage
+
+**Mode ouvert** (sans `ACCESS_CODE`) : tout visiteur peut discuter et le QR code mène directement à `/chat`. À réserver à un usage local ou à des API sans coût.
+
+**Mode privé** (avec `ACCESS_CODE`) :
+
+1. Le propriétaire saisit le code sur `/access` et obtient une session signée (`SESSION_TTL_HOURS`).
+2. Sur l'accueil, il génère un QR code. Le lien `/join?t=…` contient un jeton HMAC-SHA256 signé avec `AUTH_SECRET`, avec une date d'expiration.
+3. Le téléphone qui scanne reçoit un cookie de session invité, `HttpOnly`, qui expire en même temps que le lien. Les invités peuvent discuter, pas créer de liens.
+4. Pour révoquer tous les liens et sessions, changez `AUTH_SECRET` et redémarrez.
+
+Autres protections :
+
+- clés API et URLs des fournisseurs uniquement côté serveur ; le navigateur ne reçoit que les noms des fournisseurs et des modèles ;
+- validation de chaque requête (`zod`) : rôles, longueur des messages, taille de l'historique, fournisseur et modèle autorisés ;
+- limitation du débit par appareil (ou par IP) et plafond global ; 5 essais de code d'accès par 10 minutes ;
+- comparaison du code en temps constant, redirections limitées aux chemins internes ;
+- réponses Markdown rendues sans `innerHTML`, liens limités à `http(s)` ;
+- en-têtes `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+
+> La limitation du débit est en mémoire : elle convient à une instance unique. Pour plusieurs instances, remplacez `src/lib/security/rate-limit.ts` par un stockage partagé (Redis par exemple).
+
+---
+
