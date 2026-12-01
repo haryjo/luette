@@ -431,3 +431,6 @@ Si l'API n'est ni compatible OpenAI ni couverte par le type `custom`, ajoutez un
 
 ---
 
+## Licence
+
+MIT
