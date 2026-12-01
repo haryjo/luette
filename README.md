@@ -369,6 +369,46 @@ config/providers.example.json Exemple de configuration multi-fournisseurs
 3. Chaque fragment de texte est renvoyé en NDJSON ; l'interface l'ajoute au message en cours.
 4. Si l'utilisateur arrête ou quitte la page, la requête vers le fournisseur est annulée (`AbortSignal`).
 
+### Ajouter un nouveau type de fournisseur
+
+Si l'API n'est ni compatible OpenAI ni couverte par le type `custom`, ajoutez un type dédié :
+
+1. Créez `src/lib/providers/mon-api.ts` qui retourne un `ChatProvider` :
+
+   ```ts
+   import { assertOk } from "./errors";
+   import { readSse, tryParseJson } from "./stream";
+   import type { ChatProvider } from "./types";
+
+   export function createMonApiProvider(options: { id: string; label: string; apiKey: string; models: string[] }): ChatProvider {
+     return {
+       id: options.id,
+       label: options.label,
+       type: "custom",
+       models: options.models,
+       defaultModel: options.models[0],
+       async *stream({ model, messages, system, signal }) {
+         const res = await fetch("https://api.mon-api.com/v1/generate", {
+           method: "POST",
+           signal,
+           headers: { "Content-Type": "application/json", "X-Api-Key": options.apiKey },
+           body: JSON.stringify({ model, system, messages, stream: true }),
+         });
+         await assertOk(res, options.label);
+         for await (const { data } of readSse(res.body!)) {
+           const chunk = tryParseJson(data) as { token?: string } | undefined;
+           if (chunk?.token) yield chunk.token;
+         }
+       },
+     };
+   }
+   ```
+
+2. Dans `src/lib/providers/registry.ts`, ajoutez une variante au schéma `providerSchema`, un cas dans `build()` et, si besoin, une lecture de variables dans `fromEnv()`.
+3. Ajoutez le type à `ProviderType` dans `types.ts` et documentez les variables dans `.env.example`.
+
+`stream()` doit seulement produire des morceaux de texte : le streaming vers le navigateur, les erreurs, l'annulation et le délai maximal sont gérés par la route `/api/chat`.
+
 ### Conventions
 
 - TypeScript strict, App Router, composants serveur par défaut ; `"use client"` uniquement pour l'interactivité.
