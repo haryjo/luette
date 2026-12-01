@@ -11,6 +11,20 @@
 
 ---
 
+## Sommaire
+
+1. [Démarrage rapide](#démarrage-rapide)
+2. [Utilisation](#utilisation)
+3. [Variables d'environnement](#variables-denvironnement)
+4. [Fournisseurs LLM](#fournisseurs-llm)
+5. [Brancher une API de chat personnalisée](#brancher-une-api-de-chat-personnalisée)
+6. [Sécurité et partage](#sécurité-et-partage)
+7. [Docker](#docker)
+8. [Déploiement](#déploiement)
+9. [Partie développeur](#partie-développeur)
+
+---
+
 ## Démarrage rapide
 
 Prérequis : Node.js 20.9 ou plus récent (22 recommandé), ou Docker.
