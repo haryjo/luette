@@ -153,7 +153,8 @@ function fromEnv(): ProviderConfig[] {
 }
 
 function fromFile(): ProviderConfig[] {
-  const file = path.resolve(process.cwd(), settings.providersConfigPath);
+  // The file is read at runtime (mounted in Docker), so it is excluded from tracing.
+  const file = path.resolve(/* turbopackIgnore: true */ process.cwd(), settings.providersConfigPath);
   if (!existsSync(file)) return [];
   try {
     const parsed = fileSchema.parse(JSON.parse(readFileSync(file, "utf8")));
