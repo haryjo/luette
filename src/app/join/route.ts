@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { accessRequired } from "@/lib/config";
 import { isHttps, setSessionCookie } from "@/lib/security/session";
 import { randomId, verifyToken } from "@/lib/security/token";
@@ -12,7 +11,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const redirect = (pathname: string) => NextResponse.redirect(new URL(pathname, url), 303);
+  // Relative Location: stays on the host the visitor used (LAN IP, domain…).
+  const redirect = (pathname: string) => new Response(null, { status: 303, headers: { Location: pathname } });
 
   if (!accessRequired) return redirect("/chat");
 
