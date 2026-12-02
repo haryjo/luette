@@ -157,8 +157,9 @@ function fromFile(): ProviderConfig[] {
   const file = path.resolve(/* turbopackIgnore: true */ process.cwd(), settings.providersConfigPath);
   if (!existsSync(file)) return [];
   try {
-    const parsed = fileSchema.parse(JSON.parse(readFileSync(file, "utf8")));
-    return interpolateEnv(parsed.providers);
+    // Interpolate first so "${VAR}" can also be used in URLs.
+    const raw = interpolateEnv(JSON.parse(readFileSync(file, "utf8")) as unknown);
+    return fileSchema.parse(raw).providers;
   } catch (error) {
     const reason = error instanceof z.ZodError ? z.prettifyError(error) : String(error);
     console.error(`[parley] ${settings.providersConfigPath} invalide :\n${reason}`);
