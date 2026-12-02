@@ -5,6 +5,7 @@ import { accessRequired } from "@/lib/config";
 import { AccessForm } from "./AccessForm";
 
 export const metadata: Metadata = { title: "Accès" };
+export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   link: "Ce lien de partage est invalide ou a expiré. Demandez un nouveau QR code.",
