@@ -16,12 +16,12 @@ export const chatBodySchema = z.object({
     )
     .min(1)
     .max(settings.maxHistoryMessages)
-    .refine((messages) => messages[messages.length - 1].role === "user", {
+    .refine((messages) => messages.at(-1)?.role === "user", {
       message: "Le dernier message doit venir de l'utilisateur.",
     })
     .refine(
       (messages) => {
-        const last = messages[messages.length - 1].content.trim();
+        const last = messages.at(-1)?.content.trim() ?? "";
         return last.length > 0 && last.length <= settings.maxInputChars;
       },
       { message: `Message vide ou trop long (max ${settings.maxInputChars} caractères).` },
