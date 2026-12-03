@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { accessRequired } from "@/lib/config";
-import { signToken, verifyToken, type Role, type TokenPayload } from "./token";
+import { SESSION_COOKIE, signToken, verifyToken, type Role, type TokenPayload } from "./token";
 
-export const SESSION_COOKIE = "parley_session";
+export { SESSION_COOKIE };
 
 export interface Viewer {
   /** True when the visitor may use the chat. */

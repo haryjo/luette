@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/security/session";
-import { verifyToken } from "@/lib/security/token";
+import { SESSION_COOKIE, verifyToken } from "@/lib/security/token";
 
 /**
  * Guards the chat page and API in private mode (ACCESS_CODE set).

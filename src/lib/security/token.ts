@@ -4,6 +4,9 @@
  * both base64url encoded.
  */
 
+/** Name of the session cookie. */
+export const SESSION_COOKIE = "parley_session";
+
 export type Role = "owner" | "guest";
 
 export interface TokenPayload {
