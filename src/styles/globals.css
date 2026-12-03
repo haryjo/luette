@@ -908,7 +908,7 @@ button {
 
 .suggestion {
   padding: 9px 14px;
-  border-radius: 999px;
+  border-radius: 18px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
   color: var(--text);
