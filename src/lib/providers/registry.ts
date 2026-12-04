@@ -196,7 +196,7 @@ export function getProviders(): ChatProvider[] {
     providers.push(build(config));
   }
 
-  if (providers.length === 0) providers.push(createDemoProvider());
+  if (settings.enableDemoProvider || providers.length === 0) providers.push(createDemoProvider());
   cache = providers;
   return providers;
 }
