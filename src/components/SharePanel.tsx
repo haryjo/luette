@@ -63,9 +63,13 @@ export function SharePanel({ canShare, privateMode, defaultHours, maxHours }: Sh
 
   const copy = async () => {
     if (!data) return;
-    await navigator.clipboard.writeText(data.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(data.url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // clipboard unavailable (http on mobile…): the link stays visible
+    }
   };
 
   if (!canShare) {
