@@ -35,6 +35,7 @@ interface ChatAppProps {
   providers: PublicProvider[];
   maxInputChars: number;
   maxHistoryMessages: number;
+  maxSystemChars: number;
 }
 
 const STORAGE_CONVERSATION = "parley:conversation";
@@ -74,7 +75,7 @@ function isValidSelection(selection: Selection | null, providers: PublicProvider
   );
 }
 
-export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAppProps) {
+export function ChatApp({ providers, maxInputChars, maxHistoryMessages, maxSystemChars }: ChatAppProps) {
   const [conversation, setConversation] = useState<Conversation>(newConversation);
   const [selection, setSelection] = useState<Selection>({
     providerId: providers[0].id,
@@ -285,7 +286,7 @@ export function ChatApp({ providers, maxInputChars, maxHistoryMessages }: ChatAp
               id="system"
               value={system}
               placeholder="Ex. : Tu es un assistant concis qui répond en français."
-              maxLength={4000}
+              maxLength={maxSystemChars}
               onChange={(e) => setConversation((c) => ({ ...c, system: e.target.value }))}
             />
           </div>

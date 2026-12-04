@@ -17,6 +17,7 @@ export default async function ChatPage() {
       providers={publicProviders()}
       maxInputChars={settings.maxInputChars}
       maxHistoryMessages={settings.maxHistoryMessages}
+      maxSystemChars={settings.maxSystemChars}
     />
   );
 }
