@@ -2,11 +2,15 @@
   "name": "parley",
   "version": "0.1.0",
   "private": true,
+  "description": "Parley: a lightweight playground to chat with LLMs and custom chat APIs, shareable by QR code.",
+  "license": "MIT",
+  "author": "haryjo <ranto.joharitsimba@gmail.com>",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.8",
@@ -25,5 +29,8 @@
     "eslint": "^9.20.0",
     "eslint-config-next": "^16.5.1",
     "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }
