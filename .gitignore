@@ -15,6 +15,9 @@ next-env.d.ts
 # local provider config (may contain endpoints you do not want to share)
 config/providers.json
 
+# saved test sessions
+data/
+
 # logs & misc
 npm-debug.log*
 .DS_Store

@@ -38,6 +38,9 @@ export const settings = {
   upstreamTimeoutSec: int("UPSTREAM_TIMEOUT_SECONDS", 90, 5, 600),
 
   providersConfigPath: process.env.PROVIDERS_CONFIG?.trim() || "config/providers.json",
+  /** Folder where test sessions are saved (one JSON file per session). */
+  dataDir: process.env.DATA_DIR?.trim() || "data",
+  maxSessionMessages: int("MAX_SESSION_MESSAGES", 200, 2, 5000),
   enableDemoProvider: bool("ENABLE_DEMO_PROVIDER"),
 } as const;
 
