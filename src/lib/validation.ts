@@ -37,3 +37,33 @@ export const accessBodySchema = z.object({
 export const shareBodySchema = z.object({
   hours: z.number().int().min(1).max(settings.shareMaxHours).optional(),
 });
+
+const providerFields = {
+  providerId: z.string().min(1).max(40),
+  model: z.string().min(1).max(120),
+};
+
+export const createSessionSchema = z.object({
+  ...providerFields,
+  system: z.string().max(settings.maxSystemChars).optional(),
+  testerName: z.string().trim().max(40).optional(),
+});
+
+export const updateSessionSchema = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    system: z.string().max(settings.maxSystemChars),
+    ...providerFields,
+  })
+  .partial();
+
+export const sendMessageSchema = z.union([
+  z.object({
+    content: z
+      .string()
+      .trim()
+      .min(1, "Message vide.")
+      .max(settings.maxInputChars, `Message trop long (max ${settings.maxInputChars} caractères).`),
+  }),
+  z.object({ regenerate: z.literal(true) }),
+]);
