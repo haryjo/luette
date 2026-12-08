@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/inter";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Parley", template: "%s · Parley" },
-  description: "Un espace simple pour tester des chats IA et les partager par QR code.",
+  description: "Ouvrez une session, testez un chat IA, partagez-le par QR code et relisez les conversations.",
   applicationName: "Parley",
   robots: { index: false, follow: false },
 };
@@ -14,7 +13,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0b0f",
+  themeColor: "#161618",
 };
 
 /** Applies the saved theme before first paint to avoid a flash. */

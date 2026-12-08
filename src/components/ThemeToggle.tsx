@@ -1,8 +1,8 @@
 "use client";
 
+import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useSyncExternalStore } from "react";
 import { save } from "@/lib/client/storage";
-import { MoonIcon, SunIcon } from "./icons";
 
 type Theme = "dark" | "light";
 
@@ -22,7 +22,7 @@ export function ThemeToggle() {
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b0b0f" : "#f6f5f1");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#161618" : "#ffffff");
     save("parley:theme", next);
     listeners.forEach((l) => l());
   };
@@ -33,9 +33,9 @@ export function ThemeToggle() {
       className="icon-btn"
       onClick={toggle}
       aria-label={theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre"}
-      title="Changer de thème"
+      title="Thème"
     >
-      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+      {theme === "dark" ? <SunIcon size={19} /> : <MoonIcon size={19} />}
     </button>
   );
 }
