@@ -1,11 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { ArrowRightIcon } from "@/components/icons";
 
 export function AccessForm({ next }: { next: string }) {
-  const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -25,8 +23,8 @@ export function AccessForm({ next }: { next: string }) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error ?? "Code refusé.");
       }
-      router.replace(next);
-      router.refresh();
+      // Full reload so the server renders the page with the new session cookie.
+      window.location.replace(new URL(next, window.location.origin).href);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur réseau.");
       setPending(false);
@@ -34,16 +32,15 @@ export function AccessForm({ next }: { next: string }) {
   };
 
   return (
-    <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-      <label htmlFor="code" className="sr-only">
-        Code d&apos;accès
+    <form onSubmit={submit} style={{ display: "grid", gap: 10 }}>
+      <label htmlFor="code" className="label" style={{ marginBottom: 0 }}>
+        Code d&apos;accès du propriétaire
       </label>
       <input
         id="code"
         className="field"
         type="password"
         autoComplete="current-password"
-        placeholder="Code d'accès"
         value={code}
         onChange={(e) => setCode(e.target.value)}
         autoFocus
@@ -54,9 +51,12 @@ export function AccessForm({ next }: { next: string }) {
           {error}
         </p>
       )}
-      <button type="submit" className="btn btn-primary" disabled={pending || !code.trim()}>
-        {pending ? "Vérification…" : "Entrer"} {!pending && <ArrowRightIcon size={18} />}
+      <button type="submit" className="btn btn-brand btn-lg" disabled={pending || !code.trim()}>
+        {pending ? "Vérification…" : "Entrer"} {!pending && <ArrowRightIcon size={17} />}
       </button>
+      <p className="small muted" style={{ margin: 0 }}>
+        Vous testez pour quelqu&apos;un ? Scannez simplement le QR code qu&apos;il vous a envoyé.
+      </p>
     </form>
   );
 }
