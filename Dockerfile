@@ -28,7 +28,7 @@ RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs parley
 # Standalone server + static assets only (no source, no dev dependencies).
 COPY --from=builder --chown=parley:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=parley:nodejs /app/.next/static ./.next/static
-RUN mkdir -p config && chown parley:nodejs config
+RUN mkdir -p config data && chown parley:nodejs config data
 
 USER parley
 EXPOSE 3000

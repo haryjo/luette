@@ -5,6 +5,7 @@ node_modules
 .env.*
 !.env.example
 config/providers.json
+data
 Dockerfile
 docker-compose.yml
 README.md

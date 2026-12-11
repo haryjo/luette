@@ -17,3 +17,5 @@ services:
     volumes:
       # Optional: several providers / custom chat APIs (see README).
       - ./config:/app/config:ro
+      # Saved test sessions.
+      - ./data:/app/data
