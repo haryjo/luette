@@ -15,10 +15,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Accès refusé." }, { status: 401 });
   }
   const target = new URL("/access", request.url);
-  target.searchParams.set("next", request.nextUrl.pathname);
+  if (request.nextUrl.pathname !== "/") target.searchParams.set("next", request.nextUrl.pathname);
   return NextResponse.redirect(target);
 }
 
 export const config = {
-  matcher: ["/chat/:path*", "/api/chat/:path*"],
+  matcher: ["/", "/chat/:path*", "/api/chat/:path*", "/api/sessions/:path*"],
 };

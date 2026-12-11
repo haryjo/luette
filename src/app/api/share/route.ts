@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return jsonError(400, "Durée invalide.");
 
   const origin = baseUrl(request, settings.publicUrl);
-  let url = `${origin}/chat`;
+  let url = `${origin}/`;
   let expiresAt: string | null = null;
 
   if (accessRequired) {
