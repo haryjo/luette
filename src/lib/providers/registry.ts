@@ -7,6 +7,8 @@ import { createCustomProvider } from "./custom";
 import { createDemoProvider } from "./demo";
 import { createOpenAIProvider } from "./openai";
 import type { ChatProvider, PublicProvider } from "./types";
+import { readConnections, revealSecrets } from "@/lib/connections/store";
+import type { ConnectionView, StoredConnection } from "@/lib/connections/types";
 
 /*
  * Providers come from two places, merged in this order:
@@ -69,7 +71,7 @@ const providerSchema = z.discriminatedUnion("type", [
 
 const fileSchema = z.object({ providers: z.array(providerSchema) });
 
-type ProviderConfig = z.infer<typeof providerSchema>;
+export type ProviderConfig = z.infer<typeof providerSchema>;
 
 /** Replaces "${VAR}" with process.env.VAR, recursively. */
 function interpolateEnv<T>(value: T): T {
@@ -179,26 +181,121 @@ function build(config: ProviderConfig): ChatProvider {
   }
 }
 
-let cache: ChatProvider[] | null = null;
+interface StaticEntry {
+  config: ProviderConfig;
+  provider: ChatProvider;
+  source: "env" | "file";
+}
 
-/** All configured providers, built once per process. */
-export function getProviders(): ChatProvider[] {
-  if (cache) return cache;
-  const providers: ChatProvider[] = [];
+let staticCache: StaticEntry[] | null = null;
+
+/** Providers from environment variables and the JSON file, built once per process. */
+function staticEntries(): StaticEntry[] {
+  if (staticCache) return staticCache;
+  const entries: StaticEntry[] = [];
   const seen = new Set<string>();
-
-  for (const config of [...fromEnv(), ...fromFile()]) {
+  const all = [
+    ...fromEnv().map((config) => ({ config, source: "env" as const })),
+    ...fromFile().map((config) => ({ config, source: "file" as const })),
+  ];
+  for (const { config, source } of all) {
     if (seen.has(config.id)) {
       console.warn(`[parley] fournisseur "${config.id}" défini deux fois, seul le premier est gardé.`);
       continue;
     }
     seen.add(config.id);
-    providers.push(build(config));
+    entries.push({ config, source, provider: build(config) });
   }
+  staticCache = entries;
+  return entries;
+}
 
-  if (settings.enableDemoProvider || providers.length === 0) providers.push(createDemoProvider());
-  cache = providers;
+/** Turns a connection saved from the interface into a provider config. */
+export function configFromConnection(
+  connection: Pick<StoredConnection, "id" | "type" | "label" | "models" | "baseUrl" | "url" | "method" | "body" | "response">,
+  secrets: { apiKey?: string | null; headers: { name: string; value: string | null }[] },
+): ProviderConfig {
+  if (connection.type === "custom") {
+    return {
+      type: "custom",
+      id: connection.id,
+      label: connection.label,
+      url: connection.url!,
+      method: connection.method,
+      headers: Object.fromEntries(secrets.headers.filter((h) => h.value !== null).map((h) => [h.name, h.value!])),
+      models: connection.models.length ? connection.models : undefined,
+      body: connection.body,
+      response: connection.response,
+    };
+  }
+  if (connection.type === "anthropic") {
+    return {
+      type: "anthropic",
+      id: connection.id,
+      label: connection.label,
+      apiKey: secrets.apiKey ?? "",
+      baseUrl: connection.baseUrl,
+      models: connection.models,
+    };
+  }
+  return {
+    type: connection.type,
+    id: connection.id,
+    label: connection.label,
+    apiKey: secrets.apiKey ?? undefined,
+    baseUrl: connection.baseUrl ?? "https://api.openai.com/v1",
+    models: connection.models,
+  };
+}
+
+export { build as buildProvider };
+
+let uiCache: { items: StoredConnection[]; providers: ChatProvider[] } | null = null;
+
+/** Enabled connections created from the interface (rebuilt when the file changes). */
+function uiProviders(): ChatProvider[] {
+  const items = readConnections();
+  if (uiCache?.items === items) return uiCache.providers;
+  const providers: ChatProvider[] = [];
+  for (const connection of items) {
+    if (!connection.enabled) continue;
+    const secrets = revealSecrets(connection);
+    if (secrets.apiKey === null || secrets.headers.some((h) => h.value === null)) {
+      console.warn(`[parley] clé illisible pour "${connection.label}" : ressaisissez-la dans Connexions.`);
+      continue;
+    }
+    providers.push(build(configFromConnection(connection, secrets)));
+  }
+  uiCache = { items, providers };
   return providers;
+}
+
+const demo = createDemoProvider();
+
+/** Every usable provider: configuration first, then connections from the interface. */
+export function getProviders(): ChatProvider[] {
+  const providers = staticEntries().map((e) => e.provider);
+  const ids = new Set(providers.map((p) => p.id));
+  for (const provider of uiProviders()) if (!ids.has(provider.id)) providers.push(provider);
+  if (settings.enableDemoProvider || providers.length === 0) providers.push(demo);
+  return providers;
+}
+
+/** True when at least one real (non demo) provider is configured. */
+export const hasRealProviders = () => getProviders().some((p) => p.type !== "demo");
+
+/** Read-only view of providers coming from env / JSON file, for the Connections screen. */
+export function staticConnectionViews(): ConnectionView[] {
+  return staticEntries().map(({ config, source }) => ({
+    id: config.id,
+    type: config.type,
+    label: config.label,
+    enabled: true,
+    models: config.type === "custom" ? (config.models ?? ["default"]) : config.models,
+    baseUrl: config.type === "custom" ? undefined : config.baseUrl,
+    url: config.type === "custom" ? config.url : undefined,
+    source,
+  }));
 }
 
 export function findProvider(providerId: string): ChatProvider | undefined {

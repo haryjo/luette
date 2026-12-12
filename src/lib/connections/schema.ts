@@ -1,0 +1,71 @@
+import { z } from "zod";
+
+const label = z.string().trim().min(1, "Donnez un nom à la connexion.").max(60);
+const models = z
+  .array(z.string().trim().min(1).max(120))
+  .max(50)
+  .transform((list) => [...new Set(list)]);
+const httpUrl = z
+  .url("URL invalide.")
+  .refine((value) => /^https?:\/\//i.test(value), "L'URL doit commencer par http:// ou https://.");
+/** Secrets: empty or missing = keep the saved value. */
+const secret = z.string().trim().max(4000).optional();
+
+const llm = {
+  label,
+  enabled: z.boolean().optional(),
+  apiKey: secret,
+};
+
+/** Body sent by the connection form. */
+export const connectionInputSchema = z.discriminatedUnion("type", [
+  z.object({
+    ...llm,
+    type: z.enum(["openai", "openai-compatible"]),
+    baseUrl: httpUrl,
+    models: models.refine((m) => m.length > 0, "Ajoutez au moins un modèle."),
+  }),
+  z.object({
+    ...llm,
+    type: z.literal("anthropic"),
+    baseUrl: httpUrl.optional(),
+    models: models.refine((m) => m.length > 0, "Ajoutez au moins un modèle."),
+  }),
+  z.object({
+    type: z.literal("custom"),
+    label,
+    enabled: z.boolean().optional(),
+    url: httpUrl,
+    method: z.enum(["POST", "PUT"]).optional(),
+    headers: z
+      .array(
+        z.object({
+          name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(100)
+            .regex(/^[A-Za-z0-9-]+$/, "Nom d'en-tête invalide."),
+          value: secret,
+        }),
+      )
+      .max(20)
+      .optional(),
+    body: z.unknown().optional(),
+    response: z
+      .object({
+        mode: z.enum(["json", "text", "sse", "ndjson"]).optional(),
+        path: z.string().trim().max(200).optional(),
+      })
+      .optional(),
+    models: models.default([]),
+  }),
+]);
+
+export type ConnectionInput = z.infer<typeof connectionInputSchema>;
+
+/** "Test" and "fetch models" accept a draft, optionally linked to a saved connection for its secrets. */
+export const connectionDraftSchema = z.object({
+  id: z.string().max(40).optional(),
+  connection: connectionInputSchema,
+});

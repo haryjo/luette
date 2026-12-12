@@ -22,6 +22,8 @@ export interface CustomProviderOptions {
     /** For sse / ndjson: a data value that ends the stream. */
     doneMarker?: string;
   };
+  /** Receives the raw response (used by the connection test to show what came back). */
+  onRaw?: (raw: string) => void;
 }
 
 export const DEFAULT_CUSTOM_BODY = {
@@ -75,12 +77,16 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
       if (!response.body) return;
 
       if (mode === "text") {
-        yield* readText(response.body);
+        for await (const chunk of readText(response.body)) {
+          options.onRaw?.(chunk);
+          yield chunk;
+        }
         return;
       }
 
       if (mode === "json") {
         const raw = await response.text();
+        options.onRaw?.(raw);
         const payload = tryParseJson(raw);
         // Not JSON at all: show the raw body rather than failing.
         const text = payload === undefined ? raw : extractText(payload, path);
@@ -99,6 +105,7 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
           : readLines(response.body);
 
       for await (const data of chunks) {
+        options.onRaw?.(data + "\n");
         const line = data.trim();
         if (!line) continue;
         if (line === doneMarker) return;
