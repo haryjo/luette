@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  ArrowLeftIcon,
   ChatsCircleIcon,
   DesktopIcon,
   DeviceMobileIcon,
+  PlugsConnectedIcon,
   PlusIcon,
   QrCodeIcon,
   SignOutIcon,
@@ -16,6 +18,7 @@ import { api, ApiError, streamNdjson, type ClientSession } from "@/lib/client/ap
 import { load, save } from "@/lib/client/storage";
 import type { PublicProvider } from "@/lib/providers/types";
 import type { SessionSummary } from "@/lib/sessions/types";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 import { Dialog } from "./Dialog";
 import { NameDialog } from "./NameDialog";
 import { SessionList } from "./SessionList";
@@ -29,6 +32,10 @@ export interface WorkspaceProps {
   canShare: boolean;
   isGuest: boolean;
   privateMode: boolean;
+  /** Owner who chose the code in the interface: may change it. */
+  canChangeCode: boolean;
+  /** Owner without any real provider yet: open the connections screen. */
+  needsConnection: boolean;
   limits: { maxInputChars: number; maxSystemChars: number; shareDefaultHours: number; shareMaxHours: number };
 }
 
@@ -38,7 +45,8 @@ interface Draft {
   system: string;
 }
 
-type View = "list" | "chat";
+type View = "list" | "chat" | "connections";
+type Panel = "sessions" | "connections";
 type Device = "phone" | "desktop";
 
 const uid = () => Math.random().toString(36).slice(2, 12);
@@ -60,8 +68,12 @@ const readSessionParam = () => new URLSearchParams(window.location.search).get("
  * The playground: sessions on the left, the chat in a device preview in the
  * middle, settings on the right. On phones it becomes a list → chat flow.
  */
-export function Workspace({ providers, initialSessions, canShare, isGuest, privateMode, limits }: WorkspaceProps) {
+export function Workspace(props: WorkspaceProps) {
+  const { initialSessions, canShare, isGuest, privateMode, canChangeCode, needsConnection, limits } = props;
   const isDesktop = useIsDesktop();
+  const [providers, setProviders] = useState(props.providers);
+  const [panel, setPanel] = useState<Panel>(needsConnection ? "connections" : "sessions");
+  const [firstConnection] = useState(needsConnection);
 
   const [sessions, setSessions] = useState(initialSessions);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -74,7 +86,7 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
     model: providers[0].defaultModel,
     system: "",
   });
-  const [view, setView] = useState<View>("list");
+  const [view, setView] = useState<View>(needsConnection ? "connections" : "list");
   const [device, setDevice] = useState<Device>("phone");
   const [shareOpen, setShareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -91,6 +103,7 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
     const tester = load<string | null>("parley:tester", null);
     testerName.current = tester ?? "";
     const id = readSessionParam();
+    if (new URLSearchParams(window.location.search).has("welcome")) window.history.replaceState(null, "", "/");
     if (valid) setDraft((d) => ({ ...d, ...saved }));
     setDevice(load<Device>("parley:device", "phone"));
     if (isGuest && tester === null) setAskName(true);
@@ -194,6 +207,18 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
     setActive(null);
     setMessages([]);
   };
+
+  /** New provider list after a connection change; keeps the draft model valid. */
+  const updateProviders = useCallback((next: PublicProvider[]) => {
+    setProviders(next);
+    setDraft((d) =>
+      next.some((p) => p.id === d.providerId && p.models.includes(d.model))
+        ? d
+        : { ...d, providerId: next[0].id, model: next[0].defaultModel },
+    );
+  }, []);
+
+  const hasReal = providers.some((p) => p.type !== "demo");
 
   const upsertSummary = (summary: SessionSummary) =>
     setSessions((list) => [summary, ...list.filter((s) => s.id !== summary.id)]);
@@ -424,6 +449,30 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
     </>
   );
 
+  const connectionsPanel = (
+    <ConnectionsPanel
+      canChangeCode={canChangeCode}
+      onProvidersChange={updateProviders}
+      startWithForm={firstConnection}
+    />
+  );
+
+  const demoBanner = canShare && !hasReal && (
+    <button
+      type="button"
+      className="banner"
+      onClick={() => {
+        setPanel("connections");
+        setView("connections");
+      }}
+    >
+      <PlugsConnectedIcon size={18} />
+      <span>
+        Vous discutez avec le modèle démo. <strong>Ajouter une connexion</strong>
+      </span>
+    </button>
+  );
+
   const noticeBar = notice && (
     <p className="alert" role="status" style={{ margin: "0 16px 10px" }}>
       {notice}
@@ -436,11 +485,27 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
   if (!isDesktop) {
     return (
       <div className="mobile">
-        {view === "list" ? (
+        {view === "connections" ? (
+          <>
+            <div className="mobile-head">
+              <button type="button" className="icon-btn" onClick={() => setView("list")} aria-label="Retour aux sessions">
+                <ArrowLeftIcon size={20} />
+              </button>
+              <span className="spacer" />
+              <ThemeToggle />
+            </div>
+            {connectionsPanel}
+          </>
+        ) : view === "list" ? (
           <>
             <div className="mobile-head">
               <Brand />
               <span className="spacer" />
+              {canShare && (
+                <button type="button" className="icon-btn" onClick={() => setView("connections")} aria-label="Connexions">
+                  <PlugsConnectedIcon size={20} />
+                </button>
+              )}
               {canShare && (
                 <button type="button" className="icon-btn" onClick={() => setShareOpen(true)} aria-label="Partager par QR code">
                   <QrCodeIcon size={20} />
@@ -460,6 +525,7 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
                 <PlusIcon size={18} weight="bold" /> Nouvelle session
               </button>
             </div>
+            {demoBanner}
             {noticeBar}
             <SessionList
               sessions={sessions}
@@ -501,9 +567,26 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
       </header>
 
       <nav className="rail" aria-label="Navigation">
-        <button type="button" className="icon-btn active" aria-label="Sessions" title="Sessions">
+        <button
+          type="button"
+          className={`icon-btn${panel === "sessions" ? " active" : ""}`}
+          onClick={() => setPanel("sessions")}
+          aria-label="Sessions"
+          title="Sessions"
+        >
           <ChatsCircleIcon size={21} />
         </button>
+        {canShare && (
+          <button
+            type="button"
+            className={`icon-btn${panel === "connections" ? " active" : ""}`}
+            onClick={() => setPanel("connections")}
+            aria-label="Connexions"
+            title="Connexions"
+          >
+            <PlugsConnectedIcon size={21} />
+          </button>
+        )}
         {canShare && (
           <button type="button" className="icon-btn" onClick={() => setShareOpen(true)} aria-label="Partager" title="Partager">
             <QrCodeIcon size={21} />
@@ -517,21 +600,28 @@ export function Workspace({ providers, initialSessions, canShare, isGuest, priva
         )}
       </nav>
 
-      <aside className="panel panel-list" aria-label="Sessions">
-        <div className="panel-head">
-          <h2>Sessions</h2>
-          <button type="button" className="btn btn-brand" onClick={newSession}>
-            <PlusIcon size={16} weight="bold" /> Nouvelle
-          </button>
-        </div>
-        {noticeBar}
-        <SessionList
-          sessions={sessions}
-          providers={providers}
-          activeId={activeId}
-          showTester={canShare}
-          onSelect={openSession}
-        />
+      <aside className="panel panel-list" aria-label={panel === "sessions" ? "Sessions" : "Connexions"}>
+        {panel === "connections" ? (
+          connectionsPanel
+        ) : (
+          <>
+            <div className="panel-head">
+              <h2>Sessions</h2>
+              <button type="button" className="btn btn-brand" onClick={newSession}>
+                <PlusIcon size={16} weight="bold" /> Nouvelle
+              </button>
+            </div>
+            {demoBanner}
+            {noticeBar}
+            <SessionList
+              sessions={sessions}
+              providers={providers}
+              activeId={activeId}
+              showTester={canShare}
+              onSelect={openSession}
+            />
+          </>
+        )}
       </aside>
 
       <main className="canvas">

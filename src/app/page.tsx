@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Workspace } from "@/components/workspace/Workspace";
 import { settings } from "@/lib/config";
-import { publicProviders } from "@/lib/providers/registry";
+import { hasRealProviders, publicProviders } from "@/lib/providers/registry";
 import { isPrivate } from "@/lib/security/access-mode";
 import { getViewer } from "@/lib/security/session";
 import { canSee } from "@/lib/sessions/access";
@@ -23,6 +23,8 @@ export default async function HomePage() {
       canShare={viewer.canShare}
       isGuest={viewer.role === "guest"}
       privateMode={isPrivate(viewer.mode)}
+      canChangeCode={viewer.mode === "stored" && viewer.role === "owner"}
+      needsConnection={viewer.canShare && !hasRealProviders()}
       limits={{
         maxInputChars: settings.maxInputChars,
         maxSystemChars: settings.maxSystemChars,

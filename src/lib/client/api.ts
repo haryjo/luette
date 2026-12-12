@@ -1,4 +1,7 @@
 /** Browser-side calls to the Parley API. */
+import type { ConnectionInput } from "@/lib/connections/schema";
+import type { ConnectionView } from "@/lib/connections/types";
+import type { PublicProvider } from "@/lib/providers/types";
 import type { Session, SessionSummary } from "@/lib/sessions/types";
 
 /** Session as sent to the browser (without the creator's device id). */
@@ -43,7 +46,43 @@ export const api = {
       body: JSON.stringify(hours ? { hours } : {}),
     }),
   signOut: () => request<{ ok: true }>("/api/access", { method: "DELETE" }),
+  changeCode: (current: string, next: string) =>
+    request<{ ok: true }>("/api/access", { method: "PUT", body: JSON.stringify({ current, next }) }),
+
+  listConnections: () =>
+    request<{ connections: ConnectionView[]; providers: PublicProvider[] }>("/api/connections"),
+  createConnection: (connection: ConnectionInput) =>
+    request<{ connection: ConnectionView; providers: PublicProvider[] }>("/api/connections", {
+      method: "POST",
+      body: JSON.stringify(connection),
+    }),
+  updateConnection: (id: string, connection: ConnectionInput | { enabled: boolean }) =>
+    request<{ connection: ConnectionView; providers: PublicProvider[] }>(`/api/connections/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(connection),
+    }),
+  deleteConnection: (id: string) =>
+    request<{ ok: true; providers: PublicProvider[] }>(`/api/connections/${id}`, { method: "DELETE" }),
+  testConnection: (connection: ConnectionInput, id?: string) =>
+    request<ConnectionTestResult>("/api/connections/test", {
+      method: "POST",
+      body: JSON.stringify({ connection, id }),
+    }),
+  fetchModels: (connection: ConnectionInput, id?: string) =>
+    request<{ models: string[] }>("/api/connections/models", {
+      method: "POST",
+      body: JSON.stringify({ connection, id }),
+    }),
 };
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  text?: string;
+  raw?: string;
+  model?: string;
+  error?: string;
+  ms: number;
+}
 
 /**
  * POSTs to a streaming endpoint and reads NDJSON events:
