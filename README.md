@@ -1,8 +1,9 @@
 # Parley
 
-**Parley** est un petit espace web pour tester des chats IA en tant qu'utilisateur : discutez avec un ou plusieurs LLM (OpenAI, Anthropic, toute API compatible OpenAI) ou avec votre propre API de chat, puis partagez l'accès par QR code pour que d'autres personnes testent depuis leur téléphone.
+**Parley** est un playground pour tester des chats IA, un peu comme Expo Go pour les apps : vous ouvrez une session avec un LLM (OpenAI, Anthropic, toute API compatible OpenAI) ou avec votre propre API de chat, vous la partagez par QR code, puis vous relisez chaque conversation faite par vos testeurs.
 
-- Interface de chat en streaming, mobile d'abord, thème sombre et clair
+- Sessions enregistrées : ouvrir, reprendre, renommer, relire, supprimer
+- Aperçu du chat dans un cadre téléphone ou bureau, style messagerie, mobile d'abord, thème sombre et clair
 - Plusieurs fournisseurs et modèles, sélectionnables en pleine conversation
 - Branchement de n'importe quelle API de chat HTTP (URL, en-têtes, format de requête et de réponse)
 - Partage par QR code avec lien signé et expirable, code d'accès, limitation du débit
@@ -50,11 +51,32 @@ docker compose up -d --build
 
 ## Utilisation
 
-1. **Accueil** (`/`) : présentation de l'outil, bouton vers le chat et QR code de partage.
-2. **Chat** (`/chat`) : choisissez le modèle en haut, écrivez, la réponse arrive en streaming. Vous pouvez arrêter une génération, régénérer la dernière réponse, copier une réponse, ajouter des instructions système (icône réglages) et démarrer une nouvelle conversation (`+`). La conversation en cours est gardée dans le navigateur.
-3. **Partage** : scannez le QR code de l'accueil avec un téléphone. En mode privé, le lien contient un jeton signé valable pour la durée choisie (1 h à 7 jours).
+**Sur ordinateur**, l'écran est découpé comme un outil de conception :
+
+| Zone | Contenu |
+| --- | --- |
+| Gauche | Liste des sessions (recherche, regroupées par jour), bouton **Nouvelle** |
+| Centre | Le chat dans un aperçu **téléphone** ou **bureau** |
+| Droite | Modèle, instructions système, nom et détails de la session |
+
+1. Cliquez sur **Nouvelle**, choisissez un modèle, écrivez : la session est créée au premier message.
+2. Changez de modèle ou d'instructions à tout moment ; chaque réponse garde le modèle qui l'a produite.
+3. **Partager** affiche un QR code. Vos testeurs arrivent directement dans l'app sur leur téléphone, on leur demande leur prénom (facultatif), puis ils ouvrent leurs propres sessions.
+4. Leurs sessions apparaissent dans votre liste (rafraîchie toutes les 20 secondes), avec leur prénom : il suffit de cliquer pour relire la conversation.
+
+**Sur téléphone**, l'app passe en mode messagerie : liste des sessions, puis conversation plein écran ; les réglages s'ouvrent dans un panneau en bas.
+
+Qui voit quoi :
+
+- le propriétaire (code d'accès) voit et peut supprimer toutes les sessions ;
+- un testeur (QR code) ne voit que les sessions ouvertes depuis son téléphone ;
+- sans `ACCESS_CODE` (mode ouvert), tout le monde voit tout.
 
 > Pour un test sur le même réseau Wi‑Fi, définissez `PUBLIC_URL` avec l'adresse IP locale de votre machine (par exemple `http://192.168.1.20:3000`), sinon le QR code pointera vers `localhost`, inaccessible depuis un téléphone.
+
+### Où sont stockées les sessions ?
+
+Dans `DATA_DIR` (par défaut `data/`), un fichier JSON par session : aucune base de données à installer, sauvegarde par simple copie du dossier. Avec Docker, ce dossier est monté en volume (`./data`). Pour un usage intensif, remplacez `src/lib/sessions/store.ts` par une base de données.
 
 ---
 
@@ -77,6 +99,8 @@ Toutes les variables sont facultatives. Le fichier [`.env.example`](.env.example
 | `TRUST_PROXY` | `false` | Faire confiance à `X-Forwarded-For` (derrière un reverse proxy) |
 | `PROVIDERS_CONFIG` | `config/providers.json` | Fichier de configuration des fournisseurs |
 | `ENABLE_DEMO_PROVIDER` | `false` | Garder le modèle démo à côté des vrais fournisseurs |
+| `DATA_DIR` | `data` | Dossier des sessions enregistrées |
+| `MAX_SESSION_MESSAGES` | `200` | Nombre maximal de messages par session |
 
 Les variables des fournisseurs sont détaillées ci-dessous.
 
@@ -257,7 +281,7 @@ CUSTOM_API_RESPONSE_PATH=data.reply
 
 ### Tester son API à la main
 
-Parley expose lui-même une route de chat ; pratique pour vérifier qu'un fournisseur répond :
+Parley expose une route de chat sans enregistrement ; pratique pour vérifier qu'un fournisseur répond :
 
 ```bash
 curl -N http://localhost:3000/api/chat \
@@ -271,14 +295,14 @@ La réponse est un flux NDJSON : `{"type":"delta","text":"..."}`, puis `{"type":
 
 ## Sécurité et partage
 
-**Mode ouvert** (sans `ACCESS_CODE`) : tout visiteur peut discuter et le QR code mène directement à `/chat`. À réserver à un usage local ou à des API sans coût.
+**Mode ouvert** (sans `ACCESS_CODE`) : tout visiteur peut discuter et le QR code mène directement au playground. À réserver à un usage local ou à des API sans coût.
 
 **Mode privé** (avec `ACCESS_CODE`) :
 
 1. Le propriétaire saisit le code sur `/access` et obtient une session signée (`SESSION_TTL_HOURS`).
 2. Sur l'accueil, il génère un QR code. Le lien `/join?t=…` contient un jeton HMAC-SHA256 signé avec `AUTH_SECRET`, avec une date d'expiration.
-3. Le téléphone qui scanne reçoit un cookie de session invité, `HttpOnly`, qui expire en même temps que le lien. Les invités peuvent discuter, pas créer de liens.
-4. Pour révoquer tous les liens et sessions, changez `AUTH_SECRET` et redémarrez.
+3. Le téléphone qui scanne reçoit un cookie de session invité, `HttpOnly`, qui expire en même temps que le lien. Les invités ouvrent leurs propres sessions, sans voir celles des autres ni créer de liens.
+4. Pour révoquer tous les liens et toutes les connexions, changez `AUTH_SECRET` et redémarrez.
 
 Autres protections :
 
@@ -304,6 +328,7 @@ docker compose down           # arrêter
 
 - L'image utilise la sortie `standalone` de Next.js : seul le serveur compilé est copié, exécuté par un utilisateur non root, avec un healthcheck sur `/api/health`.
 - Le dossier `./config` est monté en lecture seule dans le conteneur : placez-y `providers.json`.
+- Le dossier `./data` garde les sessions entre deux redémarrages.
 - Le port publié se règle avec `PORT` dans `.env`.
 - Pour joindre un serveur de modèles qui tourne sur la machine hôte (Ollama, LM Studio), utilisez `http://host.docker.internal:<port>`.
 
@@ -352,35 +377,51 @@ Pour tester depuis un téléphone pendant le développement : `npm run dev -- -H
 ```
 src/
 ├── app/
-│   ├── page.tsx              Accueil (présentation + QR code)
-│   ├── chat/page.tsx         Page de chat (charge les fournisseurs côté serveur)
-│   ├── access/               Saisie du code d'accès
+│   ├── page.tsx              Playground (sessions, aperçu, réglages)
+│   ├── access/               Page d'accès (code du propriétaire)
 │   ├── join/route.ts         Cible du QR code : jeton → cookie de session
 │   └── api/
-│       ├── chat/route.ts     Envoi d'un message, réponse en flux NDJSON
-│       ├── share/route.ts    Création du lien de partage + QR code SVG
+│       ├── sessions/         Liste, création, lecture, mise à jour, suppression
+│       │   └── [id]/messages Envoi d'un message, réponse en flux NDJSON
+│       ├── chat/route.ts     Chat sans enregistrement (tests avec curl)
+│       ├── share/route.ts    Lien de partage + QR code SVG
 │       ├── access/route.ts   Connexion / déconnexion du propriétaire
 │       └── health/route.ts   Sonde de santé
 ├── components/
-│   ├── chat/                 ChatApp (état, streaming), Markdown
-│   ├── SharePanel.tsx        Carte QR code
-│   └── ThemeToggle.tsx, Brand.tsx, icons.tsx
+│   ├── workspace/            Workspace (état, mise en page), liste, réglages, dialogues
+│   ├── chat/                 ChatScreen (bulles, saisie), Markdown
+│   └── Avatar, Brand, ThemeToggle
 ├── lib/
 │   ├── config.ts             Lecture des variables d'environnement
 │   ├── validation.ts         Schémas zod des requêtes
 │   ├── providers/            Fournisseurs (openai, anthropic, custom, demo) + registre
+│   ├── sessions/             Stockage des sessions (fichiers JSON) et droits de lecture
+│   ├── chat/                 Historique envoyé au modèle, streaming, rate limiting
 │   ├── security/             Jetons signés, session, rate limiting, IP
-│   └── client/               Code navigateur (lecture du flux, localStorage)
-├── proxy.ts                  Protection de /chat et /api/chat en mode privé
+│   └── client/               Code navigateur (appels API, formats de date)
+├── proxy.ts                  Protection des pages et de l'API en mode privé
 └── styles/globals.css        Thème et styles
 config/providers.example.json Exemple de configuration multi-fournisseurs
 ```
 
+Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale `#6852D6`, définie avec les autres couleurs en variables CSS en haut de `globals.css`.
+
+### API des sessions
+
+| Méthode | Route | Rôle |
+| --- | --- | --- |
+| `GET` | `/api/sessions` | Sessions visibles, les plus récentes d'abord |
+| `POST` | `/api/sessions` | Ouvre une session `{ providerId, model, system?, testerName? }` |
+| `GET` | `/api/sessions/:id` | Session complète avec ses messages |
+| `PATCH` | `/api/sessions/:id` | `{ title?, system?, providerId?, model? }` |
+| `DELETE` | `/api/sessions/:id` | Supprime la session |
+| `POST` | `/api/sessions/:id/messages` | `{ content }` ou `{ regenerate: true }`, réponse en NDJSON |
+
 ### Fonctionnement d'un message
 
-1. `ChatApp` envoie `POST /api/chat` avec le fournisseur, le modèle, l'historique et les instructions système.
-2. La route vérifie la session, applique le rate limiting, valide le corps puis appelle `provider.stream()`.
-3. Chaque fragment de texte est renvoyé en NDJSON ; l'interface l'ajoute au message en cours.
+1. L'interface envoie `POST /api/sessions/:id/messages` avec le texte.
+2. La route vérifie la session et les droits, applique le rate limiting, enregistre le message puis appelle `provider.stream()` avec l'historique.
+3. Chaque fragment de texte est renvoyé en NDJSON ; à la fin (ou à l'interruption), la réponse est enregistrée dans la session.
 4. Si l'utilisateur arrête ou quitte la page, la requête vers le fournisseur est annulée (`AbortSignal`).
 
 ### Ajouter un nouveau type de fournisseur
@@ -421,7 +462,7 @@ Si l'API n'est ni compatible OpenAI ni couverte par le type `custom`, ajoutez un
 2. Dans `src/lib/providers/registry.ts`, ajoutez une variante au schéma `providerSchema`, un cas dans `build()` et, si besoin, une lecture de variables dans `fromEnv()`.
 3. Ajoutez le type à `ProviderType` dans `types.ts` et documentez les variables dans `.env.example`.
 
-`stream()` doit seulement produire des morceaux de texte : le streaming vers le navigateur, les erreurs, l'annulation et le délai maximal sont gérés par la route `/api/chat`.
+`stream()` doit seulement produire des morceaux de texte : le streaming vers le navigateur, l'enregistrement, les erreurs, l'annulation et le délai maximal sont gérés par `src/lib/chat/stream-response.ts`.
 
 ### Conventions
 
