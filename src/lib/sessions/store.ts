@@ -52,7 +52,12 @@ export function summarize(session: Session): SessionSummary {
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
     messageCount: session.messages.length,
-    preview: (last?.content || last?.error || "").replace(/\s+/g, " ").slice(0, 140),
+    // Plain text preview: markdown markers removed.
+    preview: (last?.content || last?.error || "")
+      .replace(/[*_`#>]+/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 140),
   };
 }
 
