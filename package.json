@@ -1,6 +1,6 @@
 {
   "name": "parley",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Open-source playground to test AI chats: connect any LLM or your own agent API, share it with a QR code, review every session.",
   "keywords": [
