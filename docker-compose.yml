@@ -17,5 +17,9 @@ services:
     volumes:
       # Optional: several providers / custom chat APIs (see README).
       - ./config:/app/config:ro
-      # Saved test sessions.
-      - ./data:/app/data
+      # Sessions, connections (encrypted keys), owner code and secret.
+      # A named volume keeps the right file permissions on every OS.
+      - parley-data:/app/data
+
+volumes:
+  parley-data:
