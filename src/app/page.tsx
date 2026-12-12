@@ -4,27 +4,23 @@ import { settings } from "@/lib/config";
 import { hasRealProviders, publicProviders } from "@/lib/providers/registry";
 import { isPrivate } from "@/lib/security/access-mode";
 import { getViewer } from "@/lib/security/session";
-import { canSee } from "@/lib/sessions/access";
-import { listSessions } from "@/lib/sessions/store";
+import { listSpaces } from "@/lib/spaces/store";
 
 export const dynamic = "force-dynamic";
 
+/** Owner workspace. Testers never land here: their QR code leads to /t/<session>. */
 export default async function HomePage() {
   const viewer = await getViewer();
   if (viewer.mode === "setup") redirect("/setup");
-  if (!viewer.allowed) redirect("/access");
-
-  const sessions = await listSessions((s) => canSee(viewer, s));
+  if (!viewer.isOwner) redirect("/access");
 
   return (
     <Workspace
       providers={publicProviders()}
-      initialSessions={sessions}
-      canShare={viewer.canShare}
-      isGuest={viewer.role === "guest"}
+      initialSpaces={await listSpaces()}
       privateMode={isPrivate(viewer.mode)}
-      canChangeCode={viewer.mode === "stored" && viewer.role === "owner"}
-      needsConnection={viewer.canShare && !hasRealProviders()}
+      canChangeCode={viewer.mode === "stored"}
+      needsConnection={!hasRealProviders()}
       limits={{
         maxInputChars: settings.maxInputChars,
         maxSystemChars: settings.maxSystemChars,

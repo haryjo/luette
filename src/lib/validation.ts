@@ -48,19 +48,40 @@ const providerFields = {
   model: z.string().min(1).max(120),
 };
 
-export const createSessionSchema = z.object({
+/** Test session settings, as sent by the owner. */
+export const spaceInputSchema = z.object({
+  name: z.string().trim().min(1, "Donnez un nom à la session.").max(80),
+  assistantName: z.string().trim().min(1, "Donnez un nom à l'assistant.").max(60),
+  welcome: z.string().trim().max(1000).default(""),
+  system: z.string().max(settings.maxSystemChars).default(""),
+  pinRequired: z.boolean().default(true),
   ...providerFields,
-  system: z.string().max(settings.maxSystemChars).optional(),
-  testerName: z.string().trim().max(40).optional(),
 });
 
-export const updateSessionSchema = z
-  .object({
-    title: z.string().trim().min(1).max(80),
-    system: z.string().max(settings.maxSystemChars),
-    ...providerFields,
-  })
-  .partial();
+export const spaceUpdateSchema = spaceInputSchema.partial().extend({
+  open: z.boolean().optional(),
+  /** Draws a new PIN. */
+  regeneratePin: z.literal(true).optional(),
+});
+
+export const inviteSchema = z.object({
+  hours: z.number().int().min(1).max(settings.shareMaxHours).optional(),
+});
+
+/** Sent by the join page after scanning the QR code. */
+export const joinSchema = z.object({
+  t: z.string().min(10).max(2048),
+  name: z.string().trim().max(40).optional(),
+  pin: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Le code PIN contient 6 chiffres.")
+    .optional(),
+});
+
+export const renameSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+});
 
 export const sendMessageSchema = z.union([
   z.object({

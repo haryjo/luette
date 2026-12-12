@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/connections/guard";
+import { requireOwner } from "@/lib/connections/guard";
 import { connectionInputSchema } from "@/lib/connections/schema";
 import { createConnection, readConnections, toView } from "@/lib/connections/store";
 import { jsonError } from "@/lib/http";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/connections: every connection (secrets masked) and the resulting model list. */
 export async function GET() {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
   return Response.json(
     {
@@ -22,7 +22,7 @@ export async function GET() {
 
 /** POST /api/connections: adds a connection from the interface. */
 export async function POST(request: Request) {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
   const parsed = connectionInputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? "Connexion invalide.");

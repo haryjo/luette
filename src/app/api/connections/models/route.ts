@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/connections/guard";
+import { requireOwner } from "@/lib/connections/guard";
 import { resolveDraft } from "@/lib/connections/draft";
 import { connectionDraftSchema } from "@/lib/connections/schema";
 import { jsonError } from "@/lib/http";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** POST /api/connections/models: asks the API which models it offers (OpenAI-style or Anthropic). */
 export async function POST(request: Request) {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
 
   const parsed = connectionDraftSchema.safeParse(await request.json().catch(() => null));

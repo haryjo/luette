@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/connections/guard";
+import { requireOwner } from "@/lib/connections/guard";
 import { resolveDraft } from "@/lib/connections/draft";
 import { connectionDraftSchema } from "@/lib/connections/schema";
 import { jsonError } from "@/lib/http";
@@ -17,7 +17,7 @@ const MAX_CHARS = 2000;
  * configuration and reports what came back (text, raw response, duration).
  */
 export async function POST(request: Request) {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
   if (!rateLimit("connections:test", 30, 60).ok) return jsonError(429, "Trop de tests, patientez une minute.");
 

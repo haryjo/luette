@@ -15,9 +15,9 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const viewer = await getViewer();
-  if (!viewer.allowed) return jsonError(401, "Accès refusé. Scannez un QR code valide ou saisissez le code d'accès.");
+  if (!viewer.isOwner) return jsonError(401, "Réservé au propriétaire.");
 
-  const limited = chatRateLimit(viewer, request);
+  const limited = chatRateLimit(viewer.sid, request);
   if (limited) return limited;
 
   const parsed = chatBodySchema.safeParse(await request.json().catch(() => null));

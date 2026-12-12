@@ -2,10 +2,12 @@
 import type { ConnectionInput } from "@/lib/connections/schema";
 import type { ConnectionView } from "@/lib/connections/types";
 import type { PublicProvider } from "@/lib/providers/types";
-import type { Session, SessionSummary } from "@/lib/sessions/types";
-
-/** Session as sent to the browser (without the creator's device id). */
-export type ClientSession = Omit<Session, "sid">;
+import type {
+  ConversationSummary,
+  PublicConversation,
+  SpaceDetail,
+  SpaceSummary,
+} from "@/lib/spaces/types";
 
 export class ApiError extends Error {
   constructor(
@@ -26,25 +28,61 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return json as T;
 }
 
+export interface SpaceInput {
+  name: string;
+  assistantName: string;
+  welcome: string;
+  system: string;
+  providerId: string;
+  model: string;
+  pinRequired: boolean;
+}
+
+export interface Invite {
+  url: string;
+  svg: string;
+  expiresAt: string;
+  maxHours: number;
+  pin: string | null;
+  open: boolean;
+}
+
+const conv = (spaceId: string, id?: string) => `/api/spaces/${spaceId}/conversations${id ? `/${id}` : ""}`;
+
 export const api = {
-  listSessions: () => request<{ sessions: SessionSummary[] }>("/api/sessions"),
-  getSession: (id: string) => request<{ session: ClientSession }>(`/api/sessions/${id}`),
-  createSession: (body: { providerId: string; model: string; system?: string; testerName?: string }) =>
-    request<{ session: ClientSession; summary: SessionSummary }>("/api/sessions", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  updateSession: (id: string, body: Partial<Pick<Session, "title" | "system" | "providerId" | "model">>) =>
-    request<{ session: ClientSession; summary: SessionSummary }>(`/api/sessions/${id}`, {
+  listSpaces: () => request<{ spaces: SpaceSummary[] }>("/api/spaces"),
+  getSpace: (id: string) => request<{ space: SpaceDetail }>(`/api/spaces/${id}`),
+  createSpace: (input: SpaceInput) =>
+    request<{ space: SpaceDetail; summary: SpaceSummary }>("/api/spaces", { method: "POST", body: JSON.stringify(input) }),
+  updateSpace: (id: string, patch: Partial<SpaceInput> & { open?: boolean; regeneratePin?: true }) =>
+    request<{ space: SpaceDetail; summary: SpaceSummary }>(`/api/spaces/${id}`, {
       method: "PATCH",
-      body: JSON.stringify(body),
+      body: JSON.stringify(patch),
     }),
-  deleteSession: (id: string) => request<{ ok: true }>(`/api/sessions/${id}`, { method: "DELETE" }),
-  share: (hours?: number) =>
-    request<{ url: string; svg: string; expiresAt: string | null; maxHours: number }>("/api/share", {
+  deleteSpace: (id: string) => request<{ ok: true }>(`/api/spaces/${id}`, { method: "DELETE" }),
+  invite: (id: string, hours?: number) =>
+    request<Invite>(`/api/spaces/${id}/invite`, { method: "POST", body: JSON.stringify(hours ? { hours } : {}) }),
+  revoke: (id: string) =>
+    request<{ space: SpaceDetail; summary: SpaceSummary }>(`/api/spaces/${id}/revoke`, { method: "POST" }),
+
+  listConversations: (spaceId: string) => request<{ conversations: ConversationSummary[] }>(conv(spaceId)),
+  getConversation: (spaceId: string, id: string) => request<{ conversation: PublicConversation }>(conv(spaceId, id)),
+  createConversation: (spaceId: string) =>
+    request<{ conversation: PublicConversation; summary: ConversationSummary }>(conv(spaceId), { method: "POST" }),
+  renameConversation: (spaceId: string, id: string, title: string) =>
+    request<{ conversation: PublicConversation; summary: ConversationSummary }>(conv(spaceId, id), {
+      method: "PATCH",
+      body: JSON.stringify({ title }),
+    }),
+  deleteConversation: (spaceId: string, id: string) => request<{ ok: true }>(conv(spaceId, id), { method: "DELETE" }),
+  messagesUrl: (spaceId: string, id: string) => `${conv(spaceId, id)}/messages`,
+
+  join: (t: string, name: string, pin: string) =>
+    request<{ ok: true; redirect: string }>("/api/join", {
       method: "POST",
-      body: JSON.stringify(hours ? { hours } : {}),
+      body: JSON.stringify({ t, name: name || undefined, pin: pin || undefined }),
     }),
+
   signOut: () => request<{ ok: true }>("/api/access", { method: "DELETE" }),
   changeCode: (current: string, next: string) =>
     request<{ ok: true }>("/api/access", { method: "PUT", body: JSON.stringify({ current, next }) }),

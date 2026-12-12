@@ -20,5 +20,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/chat/:path*", "/api/chat/:path*", "/api/sessions/:path*", "/api/connections/:path*"],
+  // Owner-only areas. Testers' routes (/join, /t/…, conversations) check their own cookie.
+  matcher: ["/", "/chat/:path*", "/api/chat/:path*", "/api/connections/:path*"],
 };

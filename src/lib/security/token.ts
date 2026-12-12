@@ -9,17 +9,39 @@ import { getSecret } from "./secret";
 /** Name of the session cookie. */
 export const SESSION_COOKIE = "parley_session";
 
-export type Role = "owner" | "guest";
-
-export interface TokenPayload {
-  /** "session" = cookie, "share" = link embedded in the QR code. */
-  k: "session" | "share";
-  r: Role;
-  /** Expiration, seconds since epoch. */
-  exp: number;
+/** Owner signed in with the access code (session cookie). */
+export interface OwnerToken {
+  k: "session";
+  r: "owner";
   /** Random id, used for per-device rate limiting. */
   sid: string;
+  /** Expiration, seconds since epoch. */
+  exp: number;
 }
+
+/** Link embedded in a QR code: lets people join one test session. */
+export interface InviteToken {
+  k: "invite";
+  /** Test session id. */
+  sp: string;
+  /** Access version of the session: bumping it kills every link and tester. */
+  v: number;
+  exp: number;
+}
+
+/** Tester who joined a session (one cookie per session). */
+export interface TesterToken {
+  k: "tester";
+  sp: string;
+  v: number;
+  sid: string;
+  /** Tester number in the session ("Testeur 3") and optional name. */
+  n: number;
+  nm: string;
+  exp: number;
+}
+
+export type AnyToken = OwnerToken | InviteToken | TesterToken;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -61,18 +83,18 @@ export function randomId(bytes = 12): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-export async function signToken(payload: TokenPayload): Promise<string> {
+export async function signToken(payload: AnyToken): Promise<string> {
   const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
   const signature = await crypto.subtle.sign("HMAC", await getKey(), encoder.encode(body));
   return `${body}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
-/** Returns the payload when the signature is valid and the token is not expired. */
-export async function verifyToken(
+/** Returns the payload when the signature is valid, the kind matches and the token has not expired. */
+export async function verifyToken<K extends AnyToken["k"]>(
   token: string | undefined | null,
-  kind: TokenPayload["k"],
-): Promise<TokenPayload | null> {
-  if (!token || token.length > 1024) return null;
+  kind: K,
+): Promise<Extract<AnyToken, { k: K }> | null> {
+  if (!token || token.length > 2048) return null;
   const [body, signature, extra] = token.split(".");
   if (!body || !signature || extra !== undefined) return null;
 
@@ -86,12 +108,13 @@ export async function verifyToken(
     );
     if (!valid) return null;
 
-    const payload = JSON.parse(decoder.decode(fromBase64Url(body))) as Partial<TokenPayload>;
+    const payload = JSON.parse(decoder.decode(fromBase64Url(body))) as Record<string, unknown>;
     if (payload.k !== kind) return null;
-    if (payload.r !== "owner" && payload.r !== "guest") return null;
     if (typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now()) return null;
-    if (typeof payload.sid !== "string") return null;
-    return payload as TokenPayload;
+    if (kind === "session" && (payload.r !== "owner" || typeof payload.sid !== "string")) return null;
+    if (kind !== "session" && (typeof payload.sp !== "string" || typeof payload.v !== "number")) return null;
+    if (kind === "tester" && (typeof payload.sid !== "string" || typeof payload.n !== "number")) return null;
+    return payload as unknown as Extract<AnyToken, { k: K }>;
   } catch {
     return null;
   }

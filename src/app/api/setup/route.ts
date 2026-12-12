@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!setOwnerCode(parsed.data.code)) return jsonError(409, "Cette instance est déjà configurée.");
 
   await setSessionCookie(
-    { r: "owner", sid: randomId(), exp: nowSeconds() + settings.ownerSessionHours * 3600 },
+    { sid: randomId(), exp: nowSeconds() + settings.ownerSessionHours * 3600 },
     isHttps(request),
   );
   return Response.json({ ok: true });

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   }
 
   await setSessionCookie(
-    { r: "owner", sid: randomId(), exp: nowSeconds() + settings.ownerSessionHours * 3600 },
+    { sid: randomId(), exp: nowSeconds() + settings.ownerSessionHours * 3600 },
     isHttps(request),
   );
   return Response.json({ ok: true });
@@ -44,7 +44,7 @@ export async function DELETE() {
 /** PUT /api/access: the owner changes the code chosen on first launch. */
 export async function PUT(request: Request) {
   const viewer = await getViewer();
-  if (viewer.role !== "owner") return jsonError(403, "Réservé au propriétaire.");
+  if (!viewer.isOwner) return jsonError(403, "Réservé au propriétaire.");
   if (getAccessMode() !== "stored") return jsonError(409, "Le code est défini par ACCESS_CODE : modifiez-le dans .env.");
   if (!rateLimit(`access:${clientIp(request)}`, 5, 600).ok) return jsonError(429, "Trop de tentatives.");
 

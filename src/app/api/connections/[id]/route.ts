@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireManager } from "@/lib/connections/guard";
+import { requireOwner } from "@/lib/connections/guard";
 import { connectionInputSchema } from "@/lib/connections/schema";
 import {
   deleteConnection,
@@ -20,7 +20,7 @@ const toggleSchema = z.object({ enabled: z.boolean() });
 
 /** PATCH: either {"enabled": bool} or the full connection form. */
 export async function PATCH(request: Request, context: Context) {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
   const { id } = await context.params;
   if (!findConnection(id)) return jsonError(404, "Connexion introuvable ou en lecture seule.");
@@ -39,7 +39,7 @@ export async function PATCH(request: Request, context: Context) {
 }
 
 export async function DELETE(_request: Request, context: Context) {
-  const denied = await requireManager();
+  const denied = await requireOwner();
   if (denied) return denied;
   const { id } = await context.params;
   if (!deleteConnection(id)) return jsonError(404, "Connexion introuvable ou en lecture seule.");

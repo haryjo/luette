@@ -28,11 +28,13 @@ export const settings = {
 
   ownerSessionHours: int("SESSION_TTL_HOURS", 12, 1, 24 * 30),
   shareDefaultHours: int("SHARE_TTL_HOURS", 24, 1, 24 * 30),
-  shareMaxHours: int("SHARE_MAX_TTL_HOURS", 168, 1, 24 * 30),
+  shareMaxHours: int("SHARE_MAX_TTL_HOURS", 720, 1, 24 * 90),
 
   rateLimitMax: int("RATE_LIMIT_MAX", 20),
   rateLimitWindowSec: int("RATE_LIMIT_WINDOW_SECONDS", 60),
   rateLimitGlobalMax: int("RATE_LIMIT_GLOBAL_MAX", 300),
+  /** Replies streamed at the same time, all testers together. */
+  maxConcurrentReplies: int("MAX_CONCURRENT_REPLIES", 20, 1, 1000),
 
   maxInputChars: int("MAX_INPUT_CHARS", 4000, 100, 100_000),
   maxHistoryMessages: int("MAX_HISTORY_MESSAGES", 40, 2, 500),
@@ -42,6 +44,6 @@ export const settings = {
   providersConfigPath: process.env.PROVIDERS_CONFIG?.trim() || "config/providers.json",
   /** Folder where test sessions are saved (one JSON file per session). */
   dataDir: process.env.DATA_DIR?.trim() || "data",
-  maxSessionMessages: int("MAX_SESSION_MESSAGES", 200, 2, 5000),
+  maxConversationMessages: int("MAX_CONVERSATION_MESSAGES", 200, 2, 5000),
   enableDemoProvider: bool("ENABLE_DEMO_PROVIDER"),
 } as const;
