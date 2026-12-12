@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-12
+
+### Added
+- **Test sessions**: each session binds an assistant (connection, model, instructions, welcome message) to its own QR code; run several at once.
+- **Optional 6-digit PIN** per session, like a meeting code, with brute-force protection.
+- **Conversations grouped by tester** in the owner workspace, with live read-only view; owners can also test a session themselves.
+- **Tester app** (`/t/<session>`): testers see only an assistant name and their own conversations, and can open several.
+- Close a session, draw a new PIN, or revoke every link and tester at once.
+- `MAX_CONCURRENT_REPLIES` caps the replies generated at the same time.
+
+### Changed
+- The share button moved into each session; links last up to 30 days (`SHARE_MAX_TTL_HOURS`).
+- `MAX_SESSION_MESSAGES` is now `MAX_CONVERSATION_MESSAGES`.
+- Data now lives in `data/spaces/`. Conversations from 1.1 and 1.2 (`data/sessions/`) are not imported.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added

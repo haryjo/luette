@@ -14,7 +14,9 @@ Only the latest release receives security fixes.
 
 - API keys and header values saved from the interface are encrypted (AES-256-GCM) with a key derived from the server secret, and are never sent back to the browser.
 - The owner code is hashed with scrypt. Sessions and share links are HMAC-signed tokens with an expiration date.
-- Only the owner can manage connections and read every session; testers only see their own sessions.
+- Only the owner can manage connections and test sessions and read every conversation.
+- Testers join one session through a signed, expiring link and, when the session requires it, a 6-digit PIN (encrypted at rest, rate limited per device and per session). Their cookie is valid for that session only; every request checks that they are the author of the conversation.
+- Closing a session blocks it immediately; revoking invalidates every link and signs every tester out.
 - Everything is stored in `DATA_DIR` (`data/` by default). Keep this folder private and backed up: `secret.key` decrypts the saved API keys.
 
 ## Deployment checklist

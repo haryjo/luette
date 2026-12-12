@@ -2,9 +2,13 @@
 
 [English version](README.md)
 
-**Parley** est un playground pour tester des chats IA, un peu comme Expo Go pour les apps : vous ouvrez une session avec un LLM (OpenAI, Anthropic, toute API compatible OpenAI) ou avec votre propre API de chat, vous la partagez par QR code, puis vous relisez chaque conversation faite par vos testeurs.
+![Espace propriétaire : sessions, conversations par testeur, aperçu en direct](docs/screenshot-desktop.png)
 
-- Sessions enregistrées : ouvrir, reprendre, renommer, relire, supprimer
+**Parley** est un playground pour tester des chats IA, un peu comme Expo Go pour les apps : vous créez une **session de test** reliée à un assistant (une connexion et un modèle : votre agent, un LLM, Ollama…), vous la partagez par QR code, chacun la teste de son côté, et vous relisez les conversations de chaque testeur.
+
+- Plusieurs sessions en parallèle, chacune avec son assistant, son QR code et son code PIN facultatif
+- Conversations regroupées par testeur, relues en direct
+- Les testeurs ne voient qu'un nom d'assistant : ni le modèle, ni la connexion, ni les instructions
 - Aperçu du chat dans un cadre téléphone ou bureau, style messagerie, mobile d'abord, thème sombre et clair
 - Plusieurs fournisseurs et modèles, sélectionnables en pleine conversation
 - Connexions configurées depuis l'interface (OpenAI, Anthropic, API compatibles OpenAI ou n'importe quelle API HTTP), avec bouton **Tester**
@@ -60,26 +64,42 @@ Sans connexion, un modèle **Démo (hors ligne)** permet d'essayer l'interface.
 
 ## Utilisation
 
-**Sur ordinateur**, l'écran est découpé comme un outil de conception :
+### Le principe
+
+| Élément | Rôle |
+| --- | --- |
+| **Connexion** | Une API : clé OpenAI ou Anthropic, Ollama, votre agent HTTP… |
+| **Session de test** | Un assistant (connexion + modèle + instructions + message d'accueil) partagé par QR code |
+| **Conversation** | Un échange entre un testeur et l'assistant ; chaque testeur peut en ouvrir plusieurs |
+
+Exemple : une session « SmartDesk recette » reliée à l'API de votre agent, une autre « Test Ollama » reliée à llama3.2. Chacune a son QR code ; les personnes qui scannent l'une ne voient pas l'autre.
+
+### Côté propriétaire (sur ordinateur)
 
 | Zone | Contenu |
 | --- | --- |
-| Gauche | Liste des sessions (recherche, regroupées par jour), bouton **Nouvelle** |
-| Centre | Le chat dans un aperçu **téléphone** ou **bureau** |
-| Droite | Modèle, instructions système, nom et détails de la session |
+| Gauche | Les sessions : statut (ouverte, fermée), PIN, nombre de testeurs et de conversations |
+| Milieu | Les conversations de la session, **regroupées par testeur** (Fara, Testeur 2…) |
+| Droite | La conversation choisie dans un aperçu **téléphone** ou **bureau** |
 
-1. Cliquez sur **Nouvelle**, choisissez un modèle, écrivez : la session est créée au premier message.
-2. Changez de modèle ou d'instructions à tout moment ; chaque réponse garde le modèle qui l'a produite.
-3. **Partager** affiche un QR code. Vos testeurs arrivent directement dans l'app sur leur téléphone, on leur demande leur prénom (facultatif), puis ils ouvrent leurs propres sessions.
-4. Leurs sessions apparaissent dans votre liste (rafraîchie toutes les 20 secondes), avec leur prénom : il suffit de cliquer pour relire la conversation.
+1. **Nouvelle** : nom de la session, nom de l'assistant affiché aux testeurs, connexion et modèle, message d'accueil, instructions système, code PIN oui ou non.
+2. **Partager** : QR code, lien à copier, code PIN, durée de validité du lien (1 heure à 30 jours).
+3. Les testeurs scannent, saisissent le PIN si besoin et leur prénom (facultatif), puis discutent.
+4. Leurs conversations apparaissent au milieu, mises à jour toutes les 10 secondes ; une conversation ouverte se met à jour en direct, en lecture seule.
+5. **Tester** : vous discutez vous-même avec l'assistant, exactement comme un testeur.
 
-**Sur téléphone**, l'app passe en mode messagerie : liste des sessions, puis conversation plein écran ; les réglages s'ouvrent dans un panneau en bas.
+**Paramètres** permet de modifier la session, de la **fermer** (plus personne n'entre ni n'écrit, les conversations restent) ou de la supprimer. Dans **Partager**, « Révoquer » invalide tous les QR codes déjà envoyés et déconnecte tous les testeurs.
 
-Qui voit quoi :
+Sur téléphone, le propriétaire navigue de la liste des sessions à une session puis à une conversation.
 
-- le propriétaire (code d'accès) voit et peut supprimer toutes les sessions ;
-- un testeur (QR code) ne voit que les sessions ouvertes depuis son téléphone ;
-- sans `ACCESS_CODE` (mode ouvert), tout le monde voit tout.
+### Côté testeur
+
+<p align="center">
+  <img src="docs/screenshot-join.png" width="240" alt="Entrée avec code PIN">
+  <img src="docs/screenshot-mobile.png" width="240" alt="Testeur sur téléphone">
+</p>
+
+Après le scan, le testeur arrive sur une page avec le nom de l'assistant, saisit le code PIN (si la session en demande un) et son prénom (sinon il devient « Testeur 3 »). Il voit ensuite **uniquement ses conversations** dans cette session, peut en ouvrir de nouvelles et reprendre les anciennes, depuis le même téléphone, jusqu'à l'expiration du lien.
 
 > Pour un test sur le même réseau Wi‑Fi, définissez `PUBLIC_URL` avec l'adresse IP locale de votre machine (par exemple `http://192.168.1.20:3000`), sinon le QR code pointera vers `localhost`, inaccessible depuis un téléphone.
 
@@ -89,7 +109,8 @@ Tout est dans `DATA_DIR` (par défaut `data/`), sans base de données à install
 
 | Fichier | Contenu |
 | --- | --- |
-| `sessions/*.json` | Une session par fichier |
+| `spaces/<id>/space.json` | Une session de test (PIN chiffré) |
+| `spaces/<id>/conversations/*.json` | Les conversations de cette session |
 | `connections.json` | Connexions ajoutées depuis l'interface (clés et en-têtes chiffrés) |
 | `settings.json` | Code propriétaire (haché avec scrypt) |
 | `secret.key` | Secret du serveur, généré au premier lancement si `AUTH_SECRET` est vide |
@@ -125,7 +146,7 @@ Toutes les variables sont facultatives. Le fichier [`.env.example`](.env.example
 | `OPEN_MODE` | `false` | Aucun code (usage local uniquement) |
 | `AUTH_SECRET` | généré | Signe les sessions et chiffre les clés ; créé dans `data/secret.key` si vide |
 | `SESSION_TTL_HOURS` | `12` | Durée de la session propriétaire |
-| `SHARE_TTL_HOURS` / `SHARE_MAX_TTL_HOURS` | `24` / `168` | Durée par défaut et maximale d'un lien de partage |
+| `SHARE_TTL_HOURS` / `SHARE_MAX_TTL_HOURS` | `24` / `720` | Durée par défaut et maximale du lien (QR code) d'une session |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | `20` / `60` | Messages autorisés par appareil et par fenêtre |
 | `RATE_LIMIT_GLOBAL_MAX` | `300` | Plafond pour toute l'instance sur la même fenêtre |
 | `MAX_INPUT_CHARS` | `4000` | Longueur maximale d'un message |
@@ -135,7 +156,8 @@ Toutes les variables sont facultatives. Le fichier [`.env.example`](.env.example
 | `PROVIDERS_CONFIG` | `config/providers.json` | Fichier de configuration des fournisseurs |
 | `ENABLE_DEMO_PROVIDER` | `false` | Garder le modèle démo à côté des vrais fournisseurs |
 | `DATA_DIR` | `data` | Sessions, connexions, code propriétaire, secret |
-| `MAX_SESSION_MESSAGES` | `200` | Nombre maximal de messages par session |
+| `MAX_CONVERSATION_MESSAGES` | `200` | Nombre maximal de messages par conversation |
+| `MAX_CONCURRENT_REPLIES` | `20` | Réponses générées en même temps, tous testeurs confondus |
 
 Les variables des fournisseurs sont détaillées ci-dessous.
 
@@ -342,17 +364,20 @@ La réponse est un flux NDJSON : `{"type":"delta","text":"..."}`, puis `{"type":
 
 En mode privé :
 
-1. Le propriétaire saisit le code sur `/access` et obtient une session signée (`SESSION_TTL_HOURS`). Il peut changer un code choisi dans l'interface depuis l'écran Connexions.
-2. Il génère un QR code. Le lien `/join?t=…` contient un jeton HMAC-SHA256 signé avec le secret du serveur, avec une date d'expiration.
-3. Le téléphone qui scanne reçoit un cookie de session invité, `HttpOnly`, qui expire en même temps que le lien. Les invités ouvrent leurs propres sessions, sans voir celles des autres, ni gérer les connexions, ni créer de liens.
-4. Pour déconnecter tout le monde et invalider tous les liens, changez `AUTH_SECRET` (ou supprimez `data/secret.key`) et redémarrez. Les clés enregistrées devront alors être ressaisies.
+1. **Le propriétaire** se connecte sur `/access` avec son code et obtient un cookie signé (`SESSION_TTL_HOURS`). Lui seul gère les connexions, les sessions et relit toutes les conversations. Il peut changer un code choisi dans l'interface depuis l'écran Connexions.
+2. **Le QR code** d'une session contient un lien `/join?t=…` : un jeton HMAC-SHA256 qui désigne **une seule session**, avec une date d'expiration et la « version d'accès » de la session.
+3. **Le code PIN** (6 chiffres, au choix par session) est demandé après le scan. Il est chiffré sur le serveur et protégé contre les essais en série : 5 essais par appareil et 50 par session toutes les 10 minutes.
+4. **Le testeur** reçoit un cookie `HttpOnly` valable pour cette session seulement, jusqu'à l'expiration du lien. Toutes ses requêtes sont vérifiées côté serveur : il ne peut lire ni écrire que ses propres conversations, et ne voit jamais le modèle, la connexion ni les instructions.
+5. **Fermer** une session bloque immédiatement l'entrée et l'écriture. **Révoquer** change la version d'accès : tous les liens envoyés et tous les testeurs connectés sont invalidés, et un nouveau PIN est tiré.
+6. Pour tout invalider d'un coup (propriétaire compris), changez `AUTH_SECRET` (ou supprimez `data/secret.key`) et redémarrez. Les clés enregistrées devront alors être ressaisies.
 
 Autres protections :
 
 - clés API et URLs des fournisseurs uniquement côté serveur ; les testeurs ne reçoivent que les noms des fournisseurs et des modèles ;
 - clés et en-têtes enregistrés depuis l'interface chiffrés (AES-256-GCM), code propriétaire haché (scrypt) ;
 - validation de chaque requête (`zod`) : rôles, longueur des messages, taille de l'historique, fournisseur et modèle autorisés ;
-- limitation du débit par appareil (ou par IP) et plafond global ; 5 essais de code d'accès par 10 minutes ;
+- limitation du débit par testeur et plafond global ; nombre maximal de réponses générées en même temps (`MAX_CONCURRENT_REPLIES`) pour protéger vos API et votre facture ;
+- 5 essais de code d'accès par 10 minutes ;
 - comparaison du code en temps constant, redirections limitées aux chemins internes ;
 - réponses Markdown rendues sans `innerHTML`, liens limités à `http(s)` ;
 - en-têtes `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
@@ -422,49 +447,50 @@ Pour tester depuis un téléphone pendant le développement : `npm run dev -- -H
 ```
 src/
 ├── app/
-│   ├── page.tsx              Playground (sessions, aperçu, réglages)
-│   ├── access/               Page d'accès (code du propriétaire)
+│   ├── page.tsx              Espace propriétaire (sessions, conversations, aperçu)
+│   ├── access/               Connexion du propriétaire
 │   ├── setup/                Premier lancement (choix du code)
-│   ├── join/route.ts         Cible du QR code : jeton → cookie de session
+│   ├── join/                 Page d'arrivée du QR code (PIN, prénom)
+│   ├── t/[id]/               Application du testeur pour une session
 │   └── api/
-│       ├── sessions/         Liste, création, lecture, mise à jour, suppression
-│       │   └── [id]/messages Envoi d'un message, réponse en flux NDJSON
+│       ├── spaces/           Sessions de test, invitation, révocation, conversations, messages
+│       ├── join/route.ts     Entrée d'un testeur (lien signé + PIN)
 │       ├── connections/      Connexions : liste, ajout, modification, test, modèles
-│       ├── setup/route.ts    Enregistrement du code au premier lancement
-│       ├── chat/route.ts     Chat sans enregistrement (tests avec curl)
-│       ├── share/route.ts    Lien de partage + QR code SVG
-│       ├── access/route.ts   Connexion, déconnexion, changement de code
+│       ├── access/, setup/   Code propriétaire
+│       ├── chat/route.ts     Chat sans enregistrement (propriétaire, tests avec curl)
 │       └── health/route.ts   Sonde de santé
 ├── components/
-│   ├── workspace/            Workspace, sessions, connexions, réglages, dialogues
-│   ├── chat/                 ChatScreen (bulles, saisie), Markdown
+│   ├── workspace/            Espace propriétaire, sessions, conversations, connexions, dialogues
+│   ├── tester/               Application du testeur
+│   ├── chat/                 ChatScreen, useConversation, Markdown
 │   └── Avatar, Brand, ThemeToggle
 ├── lib/
-│   ├── config.ts             Lecture des variables d'environnement
-│   ├── validation.ts         Schémas zod des requêtes
+│   ├── spaces/               Sessions de test et conversations (fichiers JSON), droits d'accès
 │   ├── providers/            Fournisseurs (openai, anthropic, custom, demo) + registre
 │   ├── connections/          Connexions enregistrées depuis l'interface (chiffrées)
-│   ├── sessions/             Stockage des sessions (fichiers JSON) et droits de lecture
-│   ├── chat/                 Historique envoyé au modèle, streaming, rate limiting
-│   ├── security/             Jetons, code propriétaire, chiffrement, session, rate limiting
+│   ├── chat/                 Historique, streaming, rate limiting, réponses simultanées
+│   ├── security/             Jetons, code propriétaire, chiffrement, cookies
 │   └── client/               Code navigateur (appels API, formats de date)
-├── proxy.ts                  Protection des pages et de l'API en mode privé
+├── proxy.ts                  Redirection rapide vers /access en mode privé
 └── styles/globals.css        Thème et styles
-config/providers.example.json Exemple de configuration multi-fournisseurs
 ```
 
 Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale `#6852D6`, définie avec les autres couleurs en variables CSS en haut de `globals.css`.
 
-### API des sessions
+### API des sessions de test
 
-| Méthode | Route | Rôle |
-| --- | --- | --- |
-| `GET` | `/api/sessions` | Sessions visibles, les plus récentes d'abord |
-| `POST` | `/api/sessions` | Ouvre une session `{ providerId, model, system?, testerName? }` |
-| `GET` | `/api/sessions/:id` | Session complète avec ses messages |
-| `PATCH` | `/api/sessions/:id` | `{ title?, system?, providerId?, model? }` |
-| `DELETE` | `/api/sessions/:id` | Supprime la session |
-| `POST` | `/api/sessions/:id/messages` | `{ content }` ou `{ regenerate: true }`, réponse en NDJSON |
+| Méthode | Route | Qui | Rôle |
+| --- | --- | --- | --- |
+| `GET` / `POST` | `/api/spaces` | propriétaire | Liste / création `{ name, assistantName, providerId, model, welcome?, system?, pinRequired? }` |
+| `GET` / `PATCH` / `DELETE` | `/api/spaces/:id` | propriétaire | Détail (PIN compris), modification (`open`, `pinRequired`, `regeneratePin`…), suppression |
+| `POST` | `/api/spaces/:id/invite` | propriétaire | Lien, QR code SVG et PIN `{ hours? }` |
+| `POST` | `/api/spaces/:id/revoke` | propriétaire | Invalide tous les liens et testeurs, nouveau PIN |
+| `POST` | `/api/join` | testeur | Entre dans la session `{ t, name?, pin? }` |
+| `GET` / `POST` | `/api/spaces/:id/conversations` | les deux | Conversations visibles / nouvelle conversation |
+| `GET` / `PATCH` / `DELETE` | `/api/spaces/:id/conversations/:cid` | les deux | Lecture, renommage, suppression |
+| `POST` | `/api/spaces/:id/conversations/:cid/messages` | auteur | `{ content }` ou `{ regenerate: true }`, réponse en NDJSON |
+
+Le modèle, la connexion et les instructions viennent toujours de la session côté serveur, jamais du navigateur.
 
 ### API des connexions (propriétaire)
 
@@ -479,9 +505,9 @@ Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://p
 
 ### Fonctionnement d'un message
 
-1. L'interface envoie `POST /api/sessions/:id/messages` avec le texte.
-2. La route vérifie la session et les droits, applique le rate limiting, enregistre le message puis appelle `provider.stream()` avec l'historique.
-3. Chaque fragment de texte est renvoyé en NDJSON ; à la fin (ou à l'interruption), la réponse est enregistrée dans la session.
+1. L'interface envoie `POST /api/spaces/:id/conversations/:cid/messages` avec le texte.
+2. La route vérifie l'accès (propriétaire ou cookie testeur de cette session), que l'appelant est l'auteur de la conversation, applique le rate limiting et la limite de réponses simultanées, enregistre le message puis appelle `provider.stream()` avec l'historique.
+3. Chaque fragment de texte est renvoyé en NDJSON ; à la fin (ou à l'interruption), la réponse est enregistrée dans la conversation.
 4. Si l'utilisateur arrête ou quitte la page, la requête vers le fournisseur est annulée (`AbortSignal`).
 
 ### Ajouter un nouveau type de fournisseur

@@ -3,23 +3,27 @@
 [![CI](https://github.com/haryjo/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/haryjo/parley/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6852D6.svg)](LICENSE)
 
-**Parley is a self-hosted playground to test AI chats, a bit like Expo Go but for chatbots.** Connect any LLM or your own agent API, share it with a QR code, and read back every conversation your testers had.
+**Parley is a self-hosted playground to test AI chats, a bit like Expo Go but for chatbots.** Create a test session for any LLM or your own agent API, share it with a QR code (and an optional PIN), let people test on their phone, and read back every conversation, tester by tester.
 
 [Version française](README.fr.md)
 
-![Parley on desktop: sessions, phone preview and settings](docs/screenshot-desktop.png)
+![Parley owner workspace: test sessions, conversations grouped by tester, live preview](docs/screenshot-desktop.png)
 
 ## Why
 
 You built an agent (a custom API, an n8n workflow, a prompt on top of a model) and you want real people to try it before going live. Chat UIs like LibreChat or Open WebUI are made for daily use by a team, and observability tools like Langfuse need code changes. Parley sits in between:
 
 - **Connect anything**: OpenAI, Anthropic, any OpenAI-compatible API (OpenRouter, Groq, Mistral, Gemini, Ollama, LM Studio…) or **any HTTP endpoint** with a configurable request body and response format.
-- **Share in one scan**: a QR code with a signed link that expires. Testers land in the chat on their phone, no account needed.
-- **Review every session**: conversations are saved with the tester's name, so you can read what happened, model by model.
+- **Several sessions at once**: "Support agent" on your API, "Llama test" on Ollama… each with its own assistant, QR code and optional 6-digit PIN, like a Zoom meeting.
+- **Share in one scan**: a signed link that expires, scoped to one session. Testers land in the chat on their phone, no account needed.
+- **Review every tester**: conversations are grouped by tester and update live; testers only see an assistant name, never the model, connection or instructions.
 - **Configure from the interface**: add connections, test them, fetch model lists. API keys are encrypted on the server and never sent back to the browser.
 - **Lightweight**: Next.js, no database (JSON files), one `docker compose up`.
 
-<p align="center"><img src="docs/screenshot-mobile.png" width="300" alt="Parley on a phone"></p>
+<p align="center">
+  <img src="docs/screenshot-join.png" width="260" alt="Joining a session with a PIN">
+  <img src="docs/screenshot-mobile.png" width="260" alt="A tester chatting on a phone">
+</p>
 
 ## Quick start
 
@@ -45,17 +49,17 @@ To let phones on your Wi‑Fi reach your computer, set `PUBLIC_URL=http://<your-
 
 ## How it works
 
-| Who | What they see |
+| Concept | What it is |
 | --- | --- |
-| **Owner** (signed in with the code) | All sessions with the tester's name, connections, share button |
-| **Tester** (came with a QR code) | Their own sessions only, on a phone-friendly chat |
+| **Connection** | An API: OpenAI or Anthropic key, Ollama, your HTTP agent… |
+| **Test session** | An assistant (connection + model + instructions + welcome message) shared by QR code |
+| **Conversation** | One thread between a tester and the assistant; testers can open several |
 
-1. **Connections**: add a model or an API, click **Test** to check the reply, save.
-2. **Sessions**: open a new session, pick a model, chat. Switch models mid-session; each reply keeps the model that produced it.
-3. **Share**: the QR code carries a signed token valid from 1 hour to 7 days.
-4. **Review**: testers' sessions appear in your list (refreshed every 20 s).
+**Owner** (signed in with the code): sessions on the left, their conversations grouped by tester in the middle, the selected conversation in a phone or desktop preview. **Share** shows the QR code, link and PIN; **Settings** edits, closes or deletes the session; **Revoke** invalidates every link already sent and signs every tester out. **Test** lets you chat with the assistant yourself.
 
-On desktop the chat is shown inside a phone or desktop frame; on phones the app becomes a messenger-style list → conversation flow.
+![Sharing a session: QR code, PIN and link](docs/screenshot-share.png)
+
+**Tester** (came with the QR code): enters the PIN if the session requires one and an optional first name (otherwise "Testeur 3"), then sees only their own conversations in that session.
 
 ## Connecting your own agent
 
@@ -90,7 +94,8 @@ Everything can be done from the interface. Environment variables are optional an
 | `ACCESS_CODE` | empty | Owner code; empty = chosen in the browser on first launch |
 | `OPEN_MODE` | `false` | No code at all (local use only) |
 | `AUTH_SECRET` | auto | Signs sessions and encrypts keys; generated in `data/secret.key` if empty |
-| `DATA_DIR` | `data` | Sessions, connections, owner code, secret |
+| `DATA_DIR` | `data` | Sessions, conversations, connections, owner code, secret |
+| `MAX_CONCURRENT_REPLIES` | `20` | Replies generated at the same time, all testers together |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | `20` / `60` | Messages per device and window |
 | `RATE_LIMIT_GLOBAL_MAX` | `300` | Ceiling for the whole instance |
 | `MAX_INPUT_CHARS` / `MAX_HISTORY_MESSAGES` | `4000` / `40` | Message and history limits |
@@ -102,7 +107,10 @@ Providers can also come from the environment (`OPENAI_API_KEY`, `ANTHROPIC_API_K
 
 - API keys and header values saved from the interface are encrypted with AES-256-GCM; the browser only ever sees a hint like `sk-…a4F2`.
 - The owner code is hashed with scrypt; sessions and share links are HMAC-signed and expire.
-- Only the owner can manage connections and read every session; testers only see their own.
+- Only the owner can manage connections and sessions and read every conversation.
+- A tester's access is scoped to one session: a signed link with an expiry, an optional PIN (encrypted at rest, 5 attempts per device and 50 per session every 10 minutes), then an `HttpOnly` cookie for that session only. The server checks authorship on every request and always takes the model, connection and instructions from the session, never from the browser.
+- Closing a session blocks it immediately; revoking invalidates every link and tester at once.
+- A cap on simultaneous replies (`MAX_CONCURRENT_REPLIES`) and per-tester rate limits protect your APIs and your bill.
 - Input validation (zod), per-device and global rate limiting, brute-force protection on the code.
 - Markdown replies are rendered without `innerHTML`; links are limited to http(s).
 
@@ -132,14 +140,15 @@ npm run build
 
 ```
 src/
-├── app/                  Pages (playground, access, setup) and API routes
+├── app/                  Pages (workspace, access, setup, join, tester) and API routes
 ├── components/
-│   ├── workspace/        Layout, sessions, connections, dialogs
+│   ├── workspace/        Owner workspace: sessions, conversations, connections
+│   ├── tester/           Tester app
 │   └── chat/             Chat screen and Markdown renderer
 └── lib/
     ├── providers/        OpenAI, Anthropic, custom HTTP and demo providers + registry
     ├── connections/      Connections saved from the interface (encrypted)
-    ├── sessions/         Session store (JSON files) and visibility rules
+    ├── spaces/           Test sessions and conversations (JSON files), access rules
     ├── chat/             History, streaming, rate limiting
     └── security/         Tokens, owner code, encryption, sessions
 ```
