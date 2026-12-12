@@ -17,8 +17,10 @@ function bool(name: string, fallback = false): boolean {
 }
 
 export const settings = {
-  /** When set, the chat is private: visitors need this code or a share link. */
+  /** Owner code set by environment (otherwise it is chosen on first launch). */
   accessCode: process.env.ACCESS_CODE?.trim() || "",
+  /** Skip the owner code entirely: everybody can chat and configure. Local use only. */
+  openMode: bool("OPEN_MODE"),
   /** Public base URL used in share links / QR codes (e.g. http://192.168.1.20:3000). */
   publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/+$/, "") || "",
   /** Trust X-Forwarded-For / X-Real-IP (enable only behind a reverse proxy you control). */
@@ -43,5 +45,3 @@ export const settings = {
   maxSessionMessages: int("MAX_SESSION_MESSAGES", 200, 2, 5000),
   enableDemoProvider: bool("ENABLE_DEMO_PROVIDER"),
 } as const;
-
-export const accessRequired = settings.accessCode.length > 0;

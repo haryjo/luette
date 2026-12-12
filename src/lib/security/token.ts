@@ -4,6 +4,8 @@
  * both base64url encoded.
  */
 
+import { getSecret } from "./secret";
+
 /** Name of the session cookie. */
 export const SESSION_COOKIE = "parley_session";
 
@@ -36,20 +38,10 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/**
- * The signing secret. AUTH_SECRET is recommended; otherwise a key is derived
- * from ACCESS_CODE so that tokens still survive restarts.
- */
-function secretMaterial(): string {
-  const secret = process.env.AUTH_SECRET?.trim();
-  if (secret) return secret;
-  return `parley:derived:${process.env.ACCESS_CODE ?? ""}`;
-}
-
 let cachedKey: { material: string; key: Promise<CryptoKey> } | null = null;
 
 function getKey(): Promise<CryptoKey> {
-  const material = secretMaterial();
+  const material = getSecret();
   if (!cachedKey || cachedKey.material !== material) {
     cachedKey = {
       material,

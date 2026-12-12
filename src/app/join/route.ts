@@ -1,4 +1,4 @@
-import { accessRequired } from "@/lib/config";
+import { isPrivate } from "@/lib/security/access-mode";
 import { isHttps, setSessionCookie } from "@/lib/security/session";
 import { randomId, verifyToken } from "@/lib/security/token";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   // Relative Location: stays on the host the visitor used (LAN IP, domain…).
   const redirect = (pathname: string) => new Response(null, { status: 303, headers: { Location: pathname } });
 
-  if (!accessRequired) return redirect("/");
+  if (!isPrivate()) return redirect("/");
 
   const share = await verifyToken(url.searchParams.get("t"), "share");
   if (!share) return redirect("/access?error=link");

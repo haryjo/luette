@@ -1,28 +1,32 @@
 import { cookies } from "next/headers";
-import { accessRequired } from "@/lib/config";
+import { getAccessMode, isPrivate, type AccessMode } from "./access-mode";
 import { SESSION_COOKIE, signToken, verifyToken, type Role, type TokenPayload } from "./token";
 
 export { SESSION_COOKIE };
 
 export interface Viewer {
+  mode: AccessMode;
   /** True when the visitor may use the chat. */
   allowed: boolean;
-  /** True when the visitor may create share links. */
+  /** Owner (or open mode): sees every session, shares, manages connections. */
   canShare: boolean;
   role: Role | null;
   sid: string | null;
 }
 
-/** Resolves who is calling, from the session cookie. */
+/** Resolves who is calling, from the session cookie and the access mode. */
 export async function getViewer(): Promise<Viewer> {
+  const mode = getAccessMode();
   const store = await cookies();
   const session = await verifyToken(store.get(SESSION_COOKIE)?.value, "session");
 
-  if (!accessRequired) {
+  if (mode === "setup") return { mode, allowed: false, canShare: false, role: null, sid: null };
+  if (!isPrivate(mode)) {
     // Open mode: everybody can chat and share.
-    return { allowed: true, canShare: true, role: session?.r ?? null, sid: session?.sid ?? null };
+    return { mode, allowed: true, canShare: true, role: session?.r ?? null, sid: session?.sid ?? null };
   }
   return {
+    mode,
     allowed: Boolean(session),
     canShare: session?.r === "owner",
     role: session?.r ?? null,

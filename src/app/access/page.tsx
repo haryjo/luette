@@ -2,7 +2,7 @@ import { ChatsCircleIcon, ClockCountdownIcon, QrCodeIcon } from "@phosphor-icons
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/Brand";
-import { accessRequired } from "@/lib/config";
+import { getAccessMode, isPrivate } from "@/lib/security/access-mode";
 import { AccessForm } from "./AccessForm";
 
 export const metadata: Metadata = { title: "Accès" };
@@ -17,7 +17,9 @@ export default async function AccessPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  if (!accessRequired) redirect("/");
+  const mode = getAccessMode();
+  if (mode === "setup") redirect("/setup");
+  if (!isPrivate(mode)) redirect("/");
   const { next, error } = await searchParams;
   // Only allow local redirects.
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";

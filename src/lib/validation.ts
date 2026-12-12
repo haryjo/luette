@@ -34,6 +34,11 @@ export const accessBodySchema = z.object({
   code: z.string().min(1).max(200),
 });
 
+export const changeCodeSchema = z.object({
+  current: z.string().min(1).max(200),
+  next: z.string().min(8, "Le nouveau code doit faire au moins 8 caractères.").max(200),
+});
+
 export const shareBodySchema = z.object({
   hours: z.number().int().min(1).max(settings.shareMaxHours).optional(),
 });

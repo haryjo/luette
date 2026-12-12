@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
-import { accessRequired, settings } from "@/lib/config";
+import { settings } from "@/lib/config";
+import { isPrivate } from "@/lib/security/access-mode";
 import { baseUrl, jsonError } from "@/lib/http";
 import { getViewer } from "@/lib/security/session";
 import { nowSeconds, randomId, signToken } from "@/lib/security/token";
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   let url = `${origin}/`;
   let expiresAt: string | null = null;
 
-  if (accessRequired) {
+  if (isPrivate(viewer.mode)) {
     const hours = parsed.data.hours ?? settings.shareDefaultHours;
     const exp = nowSeconds() + hours * 3600;
     const token = await signToken({ k: "share", r: "guest", exp, sid: randomId() });
