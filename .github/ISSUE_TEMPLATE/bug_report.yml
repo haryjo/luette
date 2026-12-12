@@ -1,0 +1,43 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, what you expected and what you got.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Parley?
+      options:
+        - Docker Compose
+        - Prebuilt image (ghcr.io)
+        - npm run dev / npm start
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.2.0"
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Connection type involved
+      options:
+        - Not related to a connection
+        - OpenAI
+        - Anthropic
+        - OpenAI-compatible
+        - Custom API
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs` or the browser console. Remove API keys and personal data.
+      render: text
