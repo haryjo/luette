@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-14
+
+### Changed
+- **Simpler owner layout**: one sidebar (sessions, connections, theme, sign out) and a main area with the session header, its conversations and the live preview. No more separate top bar and icon rail.
+- **Connections page**: cards in a grid with an on/off switch, an "add" card and the access code at the bottom.
+- **Connection form** redesigned as a side drawer (a sheet on phones): type chosen with cards, services as pills, numbered sections (access, request, response, deferred reply, models), advanced options folded away, buttons pinned at the bottom and the test result scrolled into view.
+- Calmer visual style: no colored bar on selected items, softer surfaces, status dots, clearer empty states and a three-step welcome screen.
+
+### Added
+- Smooth motion: screens slide in on phones, lists appear item by item, dialogs and drawers ease in, the deferred-reply settings unfold. All of it is turned off when the system asks for reduced motion.
+- Dialogs focus their first field on large screens, lock the page scroll and give focus back when they close.
+
 ## [1.5.1] - 2026-12-14
 
 ### Fixed
