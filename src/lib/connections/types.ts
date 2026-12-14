@@ -1,6 +1,7 @@
 /** Connections created from the interface (saved in DATA_DIR/connections.json). */
 
 export type ConnectionType = "openai" | "openai-compatible" | "anthropic" | "custom";
+export type AgentPreset = "langgraph" | "crewai" | "n8n";
 export type ResponseMode = "json" | "text" | "sse" | "ndjson";
 
 export interface DeferredConfig {
@@ -42,6 +43,7 @@ export interface StoredConnection {
   body?: unknown;
   response?: ResponseFormat;
   deferred?: DeferredConfig;
+  preset?: AgentPreset;
   headers?: StoredHeader[];
   createdAt: string;
   updatedAt: string;
@@ -61,6 +63,7 @@ export interface ConnectionView {
   body?: unknown;
   response?: ResponseFormat;
   deferred?: DeferredConfig;
+  preset?: AgentPreset;
   headers?: { name: string; hint: string }[];
   /** "ui" can be edited; "env" / "file" come from configuration and are read-only. */
   source: "ui" | "env" | "file";

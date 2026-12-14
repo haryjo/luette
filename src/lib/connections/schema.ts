@@ -75,6 +75,8 @@ export const connectionInputSchema = z.discriminatedUnion("type", [
       })
       .optional(),
     deferred: deferredSchema.optional(),
+    /** Ready-made agent setup the form was filled from (LangGraph, CrewAI, n8n). */
+    preset: z.enum(["langgraph", "crewai", "n8n"]).optional(),
     models: models.default([]),
   }),
 ]);
