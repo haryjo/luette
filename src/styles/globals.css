@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Parley: design tokens and global styles.
+   Luette: design tokens and global styles.
    Dark theme by default, light theme via [data-theme="light"].
    ========================================================================== */
 
@@ -7,28 +7,40 @@
   --font: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, monospace;
 
-  --bg: #0e0e10;
-  --sidebar: #131315;
-  --panel: #161618;
-  --panel-2: #1b1b1e;
-  --surface: #212125;
-  --hover: #27272c;
-  --border: #252529;
-  --border-strong: #333339;
-  --text: #f1f1f3;
-  --muted: #a2a2ab;
-  --faint: #6d6d76;
-  --brand: #6852d6;
-  --brand-hover: #7864e0;
-  --brand-soft: rgb(104 82 214 / 0.15);
-  --brand-text: #ab9cf7;
-  --bubble-in: #26262b;
-  --bubble-out: #6852d6;
-  --online: #2ebd6b;
-  --online-soft: rgb(46 189 107 / 0.14);
-  --danger: #f2706a;
-  --danger-soft: rgb(242 112 106 / 0.12);
-  --grid-line: rgb(255 255 255 / 0.03);
+  /* Warm neutrals */
+  --bg: #0f0e0d;
+  --sidebar: #141312;
+  --panel: #181716;
+  --panel-2: #1d1c1a;
+  --surface: #242220;
+  --hover: #2b2926;
+  --border: #282624;
+  --border-strong: #37342f;
+  --text: #f5f3f0;
+  --muted: #a8a29b;
+  --faint: #757069;
+
+  /* Brand: modern orange, dark ink on top of it (contrast 6.5:1) */
+  --brand: #ff6a2b;
+  --brand-hover: #ff7e45;
+  --brand-ink: #1b0e05;
+  --brand-soft: rgb(255 106 43 / 0.14);
+  --brand-text: #ff8f5c;
+  --brand-glow: rgb(255 106 43 / 0.55);
+
+  /* Accent: electric indigo, for secondary highlights */
+  --accent: #6d6aff;
+  --accent-soft: rgb(109 106 255 / 0.16);
+  --accent-text: #a5a3ff;
+
+  --bubble-in: #252321;
+  --bubble-out: var(--brand);
+  --online: #34c77b;
+  --online-soft: rgb(52 199 123 / 0.14);
+  --danger: #f3716b;
+  --danger-soft: rgb(243 113 107 / 0.12);
+  --grid-line: rgb(255 240 225 / 0.035);
+  --device-frame: #2a2724;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 28px 70px -20px rgb(0 0 0 / 0.75);
@@ -44,27 +56,31 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f4f6;
-  --sidebar: #fbfbfc;
+  --bg: #f6f5f2;
+  --sidebar: #fbfaf8;
   --panel: #ffffff;
-  --panel-2: #f9f9fa;
-  --surface: #f1f1f4;
-  --hover: #ebebef;
-  --border: #e6e6ea;
-  --border-strong: #d6d6dc;
-  --text: #17171b;
-  --muted: #5f5f69;
-  --faint: #8e8e98;
-  --brand-soft: rgb(104 82 214 / 0.09);
-  --brand-text: #5641c6;
-  --bubble-in: #eeeef2;
-  --online-soft: rgb(46 189 107 / 0.12);
+  --panel-2: #faf9f7;
+  --surface: #f1efeb;
+  --hover: #ebe8e3;
+  --border: #e8e5e0;
+  --border-strong: #d8d4cd;
+  --text: #1a1715;
+  --muted: #615b54;
+  --faint: #918a82;
+  --brand-soft: rgb(255 106 43 / 0.1);
+  --brand-text: #c2410c;
+  --brand-glow: rgb(255 106 43 / 0.45);
+  --accent-soft: rgb(109 106 255 / 0.1);
+  --accent-text: #4b46d8;
+  --bubble-in: #f0eee9;
+  --online-soft: rgb(52 199 123 / 0.12);
   --danger: #c93a34;
   --danger-soft: rgb(201 58 52 / 0.08);
-  --grid-line: rgb(20 20 30 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(20 20 40 / 0.06);
-  --shadow-md: 0 8px 24px -10px rgb(20 20 40 / 0.18);
-  --shadow-lg: 0 28px 70px -24px rgb(20 20 40 / 0.28);
+  --grid-line: rgb(40 25 10 / 0.05);
+  --device-frame: #dedad3;
+  --shadow-sm: 0 1px 2px rgb(40 25 10 / 0.06);
+  --shadow-md: 0 8px 24px -10px rgb(40 25 10 / 0.18);
+  --shadow-lg: 0 28px 70px -24px rgb(40 25 10 / 0.28);
 
   color-scheme: light;
 }
@@ -123,7 +139,7 @@ button {
 
 ::selection {
   background: var(--brand);
-  color: #fff;
+  color: var(--brand-ink);
 }
 
 ::-webkit-scrollbar {
@@ -271,8 +287,9 @@ code {
 .btn-brand {
   background: var(--brand);
   border-color: transparent;
-  color: #fff;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 4px 14px -6px rgb(104 82 214 / 0.7);
+  color: var(--brand-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 18px -8px var(--brand-glow);
 }
 
 .btn-brand:hover:not(:disabled) {
@@ -498,14 +515,23 @@ code {
 }
 
 .avatar {
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   flex: none;
+  overflow: hidden;
   border-radius: 50%;
-  color: #fff;
-  font-weight: 600;
-  letter-spacing: 0.01em;
   user-select: none;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06) inset;
+}
+
+/* Assistants get a rounded square, people a circle. */
+.avatar.assistant {
+  border-radius: 30%;
+}
+
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .switch {
@@ -628,14 +654,15 @@ code {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--brand);
-  color: #fff;
-  box-shadow: 0 4px 12px -4px rgb(104 82 214 / 0.8);
+  display: block;
+  flex: none;
+  filter: drop-shadow(0 4px 10px rgb(255 106 43 / 0.35));
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
 }
 
 /* ==========================================================================
@@ -888,11 +915,7 @@ code {
   max-height: 820px;
   border-radius: 36px;
   border-width: 7px;
-  border-color: #26262b;
-}
-
-[data-theme="light"] .device.phone {
-  border-color: #dcdce3;
+  border-color: var(--device-frame);
 }
 
 .device.desktop {
@@ -962,8 +985,8 @@ code {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-text);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1104,7 +1127,7 @@ code {
   padding: 10px 12px;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--brand-soft);
+  background: var(--accent-soft);
   color: var(--text);
   font-size: 13px;
   text-align: left;
@@ -1117,11 +1140,11 @@ code {
 
 .banner svg {
   flex: none;
-  color: var(--brand-text);
+  color: var(--accent-text);
 }
 
 .banner strong {
-  color: var(--brand-text);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -1336,7 +1359,7 @@ code {
 }
 
 .chat-status.typing {
-  color: var(--brand-text);
+  color: var(--accent-text);
 }
 
 .messages {
@@ -1379,7 +1402,7 @@ code {
 .bubble.out {
   align-self: flex-end;
   background: var(--bubble-out);
-  color: #fff;
+  color: var(--brand-ink);
   border-bottom-right-radius: 5px;
   white-space: pre-wrap;
 }
@@ -1597,7 +1620,7 @@ code {
   border-radius: 50%;
   border: none;
   background: var(--brand);
-  color: #fff;
+  color: var(--brand-ink);
   transition: opacity var(--fast), transform var(--fast) var(--ease), background-color var(--fast);
 }
 
@@ -1693,7 +1716,7 @@ code {
 }
 
 .md a {
-  color: var(--brand-text);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -1964,14 +1987,14 @@ code {
   border-radius: 6px;
   border: none;
   background: var(--surface);
-  color: var(--brand-text);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 12px;
   transition: background-color var(--fast);
 }
 
 .var-chip:hover {
-  background: var(--brand-soft);
+  background: var(--accent-soft);
 }
 
 .model-chip {
@@ -2642,7 +2665,7 @@ details.advanced[open] > div {
   padding: 0;
   border: none;
   background: none;
-  color: var(--brand-text);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 500;
 }
@@ -2650,4 +2673,15 @@ details.advanced[open] > div {
 .link-btn:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.bubble.waiting .typing-dots span {
+  background: var(--accent-text);
+}
+
+.btn-brand:disabled {
+  opacity: 1;
+  background: var(--surface);
+  color: var(--faint);
+  box-shadow: none;
 }
