@@ -73,12 +73,16 @@ Choose **Custom API** in the connection form:
   | `{{lastMessage}}` | Last user message |
   | `{{messages}}` | Full history `[{ "role", "content" }]` |
   | `{{chatMessages}}` | History with the system prompt first (OpenAI format) |
-  | `{{conversationId}}` | Stable session id, handy for agent memory |
+  | `{{conversationId}}` | Stable conversation id, handy for agent memory |
+  | `{{userName}}` | Tester's first name (or "Testeur 3"), e.g. as a customer name |
+  | `{{messageId}}` | Unique id per call, as a de-duplication key |
   | `{{system}}` | System instructions typed in the interface |
   | `{{model}}` | Model picked in the selector |
 
   A value that is exactly `"{{messages}}"` becomes the array itself.
-- **Response format**: `JSON` (text read at a dot path such as `data.reply` or `output`, auto-detected when empty), plain `text`, `SSE` stream or `NDJSON` stream.
+- **Response format**: `JSON` (text read at a dot path such as `data.reply` or `output`, auto-detected when empty), plain `text`, `SSE` stream or `NDJSON` stream. Paths accept negative indexes (`replies.-1.content` = last reply) and alternatives (`reply | message`).
+- **Response template** (JSON): compose the message from several fields, e.g. `{{replies.-1.content}}` plus `Ticket {{reference}}`.
+- **Fallback message**: shown instead of a red error when the API answers without text (request handed over to a human, proposal waiting for validation…). It also replaces a reply identical to the previous one, for APIs that return the whole thread.
 
 Example for an n8n Chat Trigger webhook: body `{"chatInput": "{{lastMessage}}", "sessionId": "{{conversationId}}"}`, response path `output`.
 

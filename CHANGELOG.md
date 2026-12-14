@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-14
+
+### Added
+- Custom APIs: **fallback message** shown instead of an error when the API answers without text (for instance a request waiting for a human), also used when the API repeats its previous reply.
+- Custom APIs: **response template** composing the message from several JSON fields.
+- Paths accept negative indexes (`replies.-1.content`) and alternatives (`reply | message`).
+- New body variables `{{userName}}` (tester's name) and `{{messageId}}` (unique per call).
+
 ## [1.3.0] - 2026-12-12
 
 ### Added

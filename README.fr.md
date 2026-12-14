@@ -262,6 +262,8 @@ Parley envoie une requête `POST` (ou `PUT`) dont le corps est construit à part
 | `{{chatMessages}}` | Historique précédé du message `system`, au format OpenAI |
 | `{{system}}` | Instructions système saisies dans l'interface |
 | `{{conversationId}}` | Identifiant stable de la conversation (pratique pour la mémoire côté agent) |
+| `{{userName}}` | Prénom du testeur (ou « Testeur 3 »), par exemple pour un nom de client |
+| `{{messageId}}` | Identifiant unique de chaque envoi, pour une clé anti-doublon |
 | `{{model}}` | Modèle choisi dans le sélecteur |
 
 Une valeur qui vaut exactement `"{{messages}}"` est remplacée par le tableau lui-même ; à l'intérieur d'une chaîne plus longue, la variable est insérée sous forme de texte. Sans modèle, le corps envoyé est :
@@ -280,6 +282,18 @@ Une valeur qui vaut exactement `"{{messages}}"` est remplacée par le tableau lu
 | `ndjson` | Une ligne JSON par fragment | Chaque ligne lue à `response.path` |
 
 `response.path` est un chemin à points : `data.reply`, `choices.0.message.content`… S'il est absent, Parley cherche le texte dans les champs courants (`reply`, `response`, `answer`, `output`, `text`, `content`, `message`, `choices.0.message.content`, etc.).
+
+- Un **index négatif** prend un élément depuis la fin d'une liste : `replies.-1.content` est le contenu de la dernière réponse.
+- Plusieurs chemins séparés par `|` sont essayés dans l'ordre : `reply | message`.
+
+En mode JSON, deux options rendent l'affichage plus lisible :
+
+| Option | Rôle | Exemple |
+| --- | --- | --- |
+| `response.template` | Compose le message avec plusieurs champs (remplace `path`) | `{{replies.-1.content}}\n\nTicket {{reference}}` |
+| `response.fallback` | Message affiché quand l'API répond **sans texte**, au lieu d'une erreur rouge | `Merci, votre message est bien reçu (ticket {{reference}}).` |
+
+`fallback` sert aux API qui ne répondent pas toujours tout de suite : demande transmise à un humain, proposition en attente de validation… Quand il est défini et que la réponse extraite est **identique à la précédente** de la conversation (une API qui renvoie tout le fil sans rien de nouveau), c'est aussi `fallback` qui s'affiche.
 
 ### Exemple 1 : agent qui répond en JSON
 
@@ -325,6 +339,33 @@ L'API émet `data: {"delta": "Bon"}`, `data: {"delta": "jour"}`, puis `data: [DO
 }
 ```
 
+### Exemple 4 : outil de tickets (SAV) qui ne répond pas toujours
+
+L'API crée un ticket par conversation et renvoie le ticket complet ; la réponse proposée par l'IA est la dernière de la liste `replies`, et elle manque quand la demande part chez un humain.
+
+```json
+{
+  "id": "helpdesk",
+  "type": "custom",
+  "label": "Helpdesk",
+  "url": "http://host.docker.internal:8000/api/v1/tickets",
+  "headers": { "X-Api-Key": "${HELPDESK_API_KEY}" },
+  "body": {
+    "content": "{{lastMessage}}",
+    "conversation_id": "parley-{{conversationId}}",
+    "customer_name": "{{userName}}",
+    "message_id": "{{messageId}}"
+  },
+  "response": {
+    "mode": "json",
+    "path": "replies.-1.content",
+    "fallback": "Merci, votre message est bien reçu (ticket {{reference}}). Un conseiller vous répond rapidement."
+  }
+}
+```
+
+Chaque conversation Parley devient un ticket, et chaque message du testeur un message de ce ticket : tout est visible dans la boîte de réception de l'outil.
+
 ### Sans fichier : une API personnalisée via `.env`
 
 ```env
@@ -334,6 +375,7 @@ CUSTOM_API_HEADERS={"Authorization":"Bearer xxx"}
 CUSTOM_API_BODY={"message":"{{lastMessage}}","sessionId":"{{conversationId}}"}
 CUSTOM_API_RESPONSE_MODE=json
 CUSTOM_API_RESPONSE_PATH=data.reply
+# Facultatif : CUSTOM_API_RESPONSE_TEMPLATE et CUSTOM_API_RESPONSE_FALLBACK
 ```
 
 ### Tester son API à la main
