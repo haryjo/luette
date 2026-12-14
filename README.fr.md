@@ -339,9 +339,23 @@ L'API émet `data: {"delta": "Bon"}`, `data: {"delta": "jour"}`, puis `data: [DO
 }
 ```
 
-### Exemple 4 : outil de tickets (SAV) qui ne répond pas toujours
+### Réponses différées (validation par un humain)
 
-L'API crée un ticket par conversation et renvoie le ticket complet ; la réponse proposée par l'IA est la dernière de la liste `replies`, et elle manque quand la demande part chez un humain.
+Certaines API ne répondent pas tout de suite : un agent valide ou écrit la réponse, parfois des minutes plus tard. Avec l'option **Réponse différée** (`deferred`), Parley affiche une bulle d'attente, puis la vraie réponse dès qu'elle est envoyée, sans erreur ni message de remplacement.
+
+| Champ | Rôle |
+| --- | --- |
+| `deferred.when` | `empty` : attendre seulement si la première réponse est vide ; `always` : ignorer la première réponse (une suggestion non validée, par exemple) et attendre la réponse envoyée |
+| `deferred.url` | Adresse interrogée en `GET`, remplie avec les champs de la première réponse : `https://…/tickets/{{reference}}`. Les en-têtes de la connexion sont réutilisés |
+| `deferred.path` | Chemin de la réponse dans ce suivi. `liste[champ=valeur]` ou `liste[champ!=valeur]` filtre une liste : `messages[sender!=CUSTOMER].-1.content` |
+| `deferred.intervalSeconds` | Fréquence de vérification (5 s par défaut) |
+| `deferred.timeoutMinutes` | Abandon au bout de ce délai (24 h par défaut) |
+
+Pendant l'attente, `response.fallback` sert de texte sous la bulle (« Votre message est transmis à un conseiller »). Parley vérifie l'adresse de suivi **quand quelqu'un regarde la conversation** (le testeur ou vous), au plus une fois par intervalle : rien à installer, rien de perdu si le serveur redémarre. Dès que le texte trouvé change par rapport à l'envoi, il devient la réponse. Si le testeur écrit à nouveau pendant l'attente, la nouvelle question remplace l'attente précédente.
+
+### Exemple 4 : outil de tickets (SAV) avec validation par un agent
+
+L'API crée un ticket par conversation et renvoie le ticket complet. La proposition de l'IA (`replies`) n'est pas montrée au testeur : Parley attend la réponse réellement envoyée par l'agent, qui s'ajoute aux `messages` du ticket.
 
 ```json
 {
@@ -359,7 +373,13 @@ L'API crée un ticket par conversation et renvoie le ticket complet ; la répons
   "response": {
     "mode": "json",
     "path": "replies.-1.content",
-    "fallback": "Merci, votre message est bien reçu (ticket {{reference}}). Un conseiller vous répond rapidement."
+    "fallback": "Votre message est transmis à un conseiller (ticket {{reference}})."
+  },
+  "deferred": {
+    "when": "always",
+    "url": "http://host.docker.internal:8000/api/v1/tickets/{{reference}}",
+    "path": "messages[sender!=CUSTOMER].-1.content",
+    "intervalSeconds": 5
   }
 }
 ```

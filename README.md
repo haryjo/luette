@@ -83,6 +83,7 @@ Choose **Custom API** in the connection form:
 - **Response format**: `JSON` (text read at a dot path such as `data.reply` or `output`, auto-detected when empty), plain `text`, `SSE` stream or `NDJSON` stream. Paths accept negative indexes (`replies.-1.content` = last reply) and alternatives (`reply | message`).
 - **Response template** (JSON): compose the message from several fields, e.g. `{{replies.-1.content}}` plus `Ticket {{reference}}`.
 - **Fallback message**: shown instead of a red error when the API answers without text (request handed over to a human, proposal waiting for validation…). It also replaces a reply identical to the previous one, for APIs that return the whole thread.
+- **Deferred replies**: for APIs where a human validates the answer, Parley shows a waiting bubble and polls a follow-up address (e.g. `https://…/tickets/{{reference}}`, same headers) until a new text appears at a path such as `messages[sender!=CUSTOMER].-1.content`, then shows it, even minutes later. Polling happens only while someone looks at the conversation, at most once per interval, so there is no background job and nothing is lost on restart.
 
 Example for an n8n Chat Trigger webhook: body `{"chatInput": "{{lastMessage}}", "sessionId": "{{conversationId}}"}`, response path `output`.
 

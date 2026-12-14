@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-14
+
+### Added
+- **Deferred replies** for custom APIs: when a human validates the answer, testers see a waiting bubble and the real reply appears as soon as it is sent. Parley polls a follow-up address while the conversation is open (interval and timeout configurable).
+- Paths can filter lists: `messages[sender!=CUSTOMER].-1.content`.
+- The connection test checks the follow-up address too.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added
