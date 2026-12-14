@@ -131,6 +131,7 @@ export async function streamNdjson(
   body: unknown,
   onDelta: (text: string) => void,
   signal: AbortSignal,
+  onWaiting?: (note: string | null) => void,
 ): Promise<void> {
   const response = await fetch(url, {
     method: "POST",
@@ -148,8 +149,9 @@ export async function streamNdjson(
   let buffer = "";
   const handle = (line: string) => {
     if (!line.trim()) return;
-    const event = JSON.parse(line) as { type: string; text?: string; message?: string };
+    const event = JSON.parse(line) as { type: string; text?: string; message?: string; note?: string | null };
     if (event.type === "delta" && event.text) onDelta(event.text);
+    else if (event.type === "waiting") onWaiting?.(event.note ?? null);
     else if (event.type === "error") throw new ApiError(event.message ?? "Erreur du fournisseur.", 502);
   };
 

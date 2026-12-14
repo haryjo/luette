@@ -17,6 +17,20 @@ const llm = {
   apiKey: secret,
 };
 
+/** Replies validated later by a human: Parley polls an address until the reply appears. */
+export const deferredSchema = z.object({
+  when: z.enum(["empty", "always"]),
+  url: z
+    .string()
+    .trim()
+    .min(1, "Indiquez l'adresse de suivi.")
+    .max(500)
+    .refine((v) => /^https?:\/\//i.test(v), "L'adresse de suivi doit commencer par http:// ou https://."),
+  path: z.string().trim().min(1, "Indiquez le chemin de la réponse à attendre.").max(200),
+  intervalSeconds: z.number().int().min(3).max(300).optional(),
+  timeoutMinutes: z.number().int().min(1).max(60 * 24 * 7).optional(),
+});
+
 /** Body sent by the connection form. */
 export const connectionInputSchema = z.discriminatedUnion("type", [
   z.object({
@@ -60,6 +74,7 @@ export const connectionInputSchema = z.discriminatedUnion("type", [
         fallback: z.string().max(1000).optional(),
       })
       .optional(),
+    deferred: deferredSchema.optional(),
     models: models.default([]),
   }),
 ]);

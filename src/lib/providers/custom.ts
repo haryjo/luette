@@ -1,7 +1,7 @@
 import { assertOk, UpstreamError } from "./errors";
 import { readLines, readSse, readText, tryParseJson } from "./stream";
-import { extractText, fallbackText, renderTemplate, textFromResponse } from "./template";
-import type { ChatProvider, ChatRequest } from "./types";
+import { extractText, fallbackText, renderFromResponse, renderTemplate, textFromResponse } from "./template";
+import type { ChatProvider, ChatRequest, DeferredState } from "./types";
 
 export type CustomResponseMode = "json" | "text" | "sse" | "ndjson";
 
@@ -26,8 +26,24 @@ export interface CustomProviderOptions {
     /** For sse / ndjson: a data value that ends the stream. */
     doneMarker?: string;
   };
+  /**
+   * Replies that come later (a human validates them): after sending, Parley
+   * polls `url` until a new text appears at `path`.
+   */
+  deferred?: DeferredOptions;
   /** Receives the raw response (used by the connection test to show what came back). */
   onRaw?: (raw: string) => void;
+}
+
+export interface DeferredOptions {
+  /** "empty": wait only when the first response has no text; "always": ignore it and wait. */
+  when: "empty" | "always";
+  /** Address to poll (GET), e.g. "https://api.example.com/tickets/{{reference}}". */
+  url: string;
+  /** Path of the reply in the polled response, e.g. "messages[sender!=CUSTOMER].-1.content". */
+  path: string;
+  intervalSeconds?: number;
+  timeoutMinutes?: number;
 }
 
 export const DEFAULT_CUSTOM_BODY = {
@@ -54,7 +70,7 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
     models,
     defaultModel: models[0],
 
-    async *stream({ model, messages, system, conversationId, userName, signal }: ChatRequest) {
+    async *stream({ model, messages, system, conversationId, userName, onDeferred, signal }: ChatRequest) {
       const lastMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
       const vars = {
         model,
@@ -95,16 +111,27 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         const raw = await response.text();
         options.onRaw?.(raw);
         const payload = tryParseJson(raw);
-        // Not JSON at all: show the raw body rather than failing.
-        let text =
-          payload === undefined ? raw.trim() || fallbackText({}, options.response) : textFromResponse(payload, options.response);
+        const previous = [...messages].reverse().find((m) => m.role === "assistant")?.content.trim();
+        // Text available right away (fallback left aside).
+        let immediate = payload === undefined ? raw.trim() : textFromResponse(payload, { ...options.response, fallback: undefined });
         // Some APIs return the whole thread: when nothing new was produced (the
         // request now waits for a human), the latest reply is the previous one.
-        // With a fallback message configured, show it instead of repeating.
-        const previous = [...messages].reverse().find((m) => m.role === "assistant")?.content.trim();
-        if (text && previous && text.trim() === previous && options.response?.fallback?.trim()) {
-          text = fallbackText(payload ?? {}, options.response);
+        if (immediate && previous && immediate.trim() === previous) immediate = undefined;
+
+        const deferred = options.deferred;
+        if (deferred && onDeferred && (deferred.when === "always" || !immediate)) {
+          const scope = { ...vars, ...(payload && typeof payload === "object" ? payload : {}) };
+          onDeferred({
+            url: renderFromResponse(deferred.url, scope),
+            baseline: (payload !== undefined && extractText(payload, deferred.path)?.trim()) || null,
+            note: fallbackText(scope, options.response),
+            intervalSeconds: Math.max(3, deferred.intervalSeconds ?? 5),
+            timeoutMinutes: Math.max(1, deferred.timeoutMinutes ?? 24 * 60),
+          });
+          return;
         }
+
+        const text = immediate || fallbackText(payload ?? {}, options.response);
         if (text === undefined) {
           throw new UpstreamError(
             `${options.label} a répondu sans texte. Indiquez le chemin du texte, un modèle de réponse ou un message par défaut dans la connexion.`,
@@ -138,6 +165,20 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         const text = fallbackText(last, options.response);
         if (text) yield text;
       }
+    },
+
+    async poll(state: DeferredState, signal: AbortSignal) {
+      if (!options.deferred) return null;
+      const response = await fetch(state.url, {
+        method: "GET",
+        signal,
+        headers: { Accept: "application/json", ...options.headers },
+      });
+      await assertOk(response, options.label);
+      const payload = tryParseJson(await response.text());
+      if (payload === undefined) return null;
+      const text = extractText(payload, options.deferred.path)?.trim();
+      return text && text !== (state.baseline ?? "") ? text : null;
     },
   };
 }

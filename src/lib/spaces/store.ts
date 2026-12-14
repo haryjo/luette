@@ -112,7 +112,12 @@ export async function deleteConversation(spaceId: string, id: string) {
 
 /** Conversation as sent to the browser: the author's device id stays on the server. */
 export function publicConversation(c: Conversation): PublicConversation {
-  return { ...c, author: { kind: c.author.kind, name: c.author.name, number: c.author.number } };
+  return {
+    ...c,
+    author: { kind: c.author.kind, name: c.author.name, number: c.author.number },
+    // The polling address and its baseline stay on the server.
+    messages: c.messages.map(({ waiting, ...m }) => (waiting ? { ...m, waiting: { note: waiting.note, since: waiting.since } } : m)),
+  };
 }
 
 export function summarizeConversation(c: Conversation): ConversationSummary {
@@ -123,7 +128,7 @@ export function summarizeConversation(c: Conversation): ConversationSummary {
     author: { kind: c.author.kind, name: c.author.name, number: c.author.number },
     messageCount: c.messages.length,
     // Plain text preview: markdown markers removed.
-    preview: (last?.content || last?.error || "")
+    preview: (last?.waiting ? "En attente d'une réponse…" : last?.content || last?.error || "")
       .replace(/[*_`#>]+/g, "")
       .replace(/\s+/g, " ")
       .trim()

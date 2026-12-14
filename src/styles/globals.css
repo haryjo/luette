@@ -839,6 +839,18 @@ button {
   }
 }
 
+.bubble.waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.bubble.waiting .typing-dots {
+  flex: none;
+}
+
 .chat-empty {
   flex: 1;
   display: grid;

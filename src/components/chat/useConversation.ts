@@ -82,6 +82,7 @@ export function useConversation({ spaceId, onSummary }: Options) {
         body,
         (text) => patch(replyId, (m) => ({ content: m.content + text })),
         controller.signal,
+        (note) => patch(replyId, () => ({ waiting: { note: note ?? undefined, since: now() } })),
       );
     } catch (err) {
       if (controller.signal.aborted) {
@@ -175,6 +176,15 @@ export function useConversation({ spaceId, onSummary }: Options) {
   const refresh = useCallback(() => {
     if (conversationId && !streaming) void load(conversationId, true);
   }, [conversationId, streaming, load]);
+
+  // A reply validated later by a human: check again every few seconds
+  // (each read also asks the API on the server side).
+  const awaiting = messages.some((m) => m.waiting);
+  useEffect(() => {
+    if (!awaiting || streaming) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && refresh(), 5_000);
+    return () => clearInterval(timer);
+  }, [awaiting, streaming, refresh]);
 
   return {
     conversationId,

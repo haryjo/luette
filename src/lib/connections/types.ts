@@ -3,6 +3,14 @@
 export type ConnectionType = "openai" | "openai-compatible" | "anthropic" | "custom";
 export type ResponseMode = "json" | "text" | "sse" | "ndjson";
 
+export interface DeferredConfig {
+  when: "empty" | "always";
+  url: string;
+  path: string;
+  intervalSeconds?: number;
+  timeoutMinutes?: number;
+}
+
 export interface ResponseFormat {
   mode?: ResponseMode;
   path?: string;
@@ -33,6 +41,7 @@ export interface StoredConnection {
   method?: "POST" | "PUT";
   body?: unknown;
   response?: ResponseFormat;
+  deferred?: DeferredConfig;
   headers?: StoredHeader[];
   createdAt: string;
   updatedAt: string;
@@ -51,6 +60,7 @@ export interface ConnectionView {
   method?: "POST" | "PUT";
   body?: unknown;
   response?: ResponseFormat;
+  deferred?: DeferredConfig;
   headers?: { name: string; hint: string }[];
   /** "ui" can be edited; "env" / "file" come from configuration and are read-only. */
   source: "ui" | "env" | "file";

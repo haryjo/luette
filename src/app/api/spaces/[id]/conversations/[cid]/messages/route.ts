@@ -55,6 +55,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (conversation.messages.length >= settings.maxConversationMessages) {
       return jsonError(400, "Cette conversation est pleine. Commencez-en une nouvelle.");
     }
+    // A new question replaces answers still awaited for the previous ones:
+    // the API answers the conversation as a whole.
+    conversation.messages = conversation.messages.filter((m) => !(m.waiting && !m.content));
     conversation.messages.push({ id: randomId(), role: "user", content: parsed.data.content, createdAt: now });
     if (!conversation.title) conversation.title = titleFrom(parsed.data.content);
   }
@@ -76,7 +79,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       userName: conversation.author.name,
       messages: buildHistory(conversation.messages, settings.maxHistoryMessages),
     },
-    async ({ text, error, stopped }) => {
+    async ({ text, error, stopped, deferred }) => {
       try {
         // Re-read: the title may have changed during the stream.
         const fresh = (await readConversation(id, cid)) ?? conversation;
@@ -88,8 +91,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           model: space.model,
           ...(error ? { error } : {}),
           ...(stopped ? { stopped: true } : {}),
+          ...(deferred && !text ? { waiting: { ...deferred, since: new Date().toISOString() } } : {}),
         };
-        if (text || error) fresh.messages.push(reply);
+        if (text || error || reply.waiting) fresh.messages.push(reply);
         fresh.updatedAt = reply.createdAt;
         await writeConversation(fresh);
       } finally {

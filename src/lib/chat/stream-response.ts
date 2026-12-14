@@ -1,16 +1,18 @@
 import { settings } from "@/lib/config";
 import { UpstreamError } from "@/lib/providers/errors";
-import type { ChatProvider, ChatRequest } from "@/lib/providers/types";
+import type { ChatProvider, ChatRequest, DeferredState } from "@/lib/providers/types";
 
 export interface StreamResult {
   text: string;
   error?: string;
   stopped?: boolean;
+  /** The answer will come later (see ChatProvider.poll). */
+  deferred?: DeferredState;
 }
 
 /**
  * Calls a provider and streams its reply as NDJSON events, one per line:
- *   {"type":"delta","text":"…"}  {"type":"error","message":"…"}  {"type":"done"}
+ *   {"type":"delta","text":"…"}  {"type":"waiting","note":"…"}  {"type":"error","message":"…"}  {"type":"done"}
  * The upstream call is aborted when the client leaves or the timeout hits.
  * `onFinish` receives the full text, e.g. to save it.
  */
@@ -34,7 +36,11 @@ export function streamReply(
       };
       const result: StreamResult = { text: "" };
       try {
-        for await (const text of provider.stream({ ...input, signal })) {
+        const onDeferred = (state: DeferredState) => {
+          result.deferred = state;
+          send({ type: "waiting", note: state.note ?? null });
+        };
+        for await (const text of provider.stream({ ...input, signal, onDeferred })) {
           result.text += text;
           send({ type: "delta", text });
         }

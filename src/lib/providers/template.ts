@@ -9,8 +9,8 @@
 
 export type TemplateVars = Record<string, unknown>;
 
-const EXACT = /^\{\{\s*([\w.-]+)\s*\}\}$/;
-const INLINE = /\{\{\s*([\w.-]+)\s*\}\}/g;
+const EXACT = /^\{\{\s*([\w.\-[\]=!]+)\s*\}\}$/;
+const INLINE = /\{\{\s*([\w.\-[\]=!]+)\s*\}\}/g;
 
 export function renderTemplate(template: unknown, vars: TemplateVars): unknown {
   if (typeof template === "string") {
@@ -31,12 +31,25 @@ export function renderTemplate(template: unknown, vars: TemplateVars): unknown {
   return template;
 }
 
-/** Reads "a.b.0.c" from an object; a negative index counts from the end ("replies.-1.content"). */
+/**
+ * Reads "a.b.0.c" from an object. A negative index counts from the end
+ * ("replies.-1.content") and "list[field=value]" filters a list.
+ */
 export function getPath(source: unknown, path: string): unknown {
   let current: unknown = source;
   for (const part of path.trim().split(".")) {
     if (current === null || current === undefined) return undefined;
-    if (Array.isArray(current) && /^-\d+$/.test(part)) current = current.at(Number(part));
+    // "messages[sender=AGENT]" or "messages[sender!=CUSTOMER]": keeps the matching items.
+    const filter = part.match(/^([\w-]+)\[([\w-]+)(!?=)([^\]]*)\]$/);
+    if (filter) {
+      const [, key, field, op, expected] = filter;
+      const list = (current as Record<string, unknown>)[key];
+      if (!Array.isArray(list)) return undefined;
+      current = list.filter((item) => {
+        const value = String((item as Record<string, unknown> | null)?.[field] ?? "");
+        return op === "=" ? value === expected : value !== expected;
+      });
+    } else if (Array.isArray(current) && /^-\d+$/.test(part)) current = current.at(Number(part));
     else current = (current as Record<string, unknown>)[part];
   }
   return current;

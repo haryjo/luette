@@ -7,6 +7,7 @@ import {
   summarizeConversation,
   writeConversation,
 } from "@/lib/spaces/store";
+import { settleWaiting } from "@/lib/spaces/waiting";
 import { renameSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -29,7 +30,9 @@ async function load(context: Context) {
 export async function GET(_request: Request, context: Context) {
   const result = await load(context);
   if ("error" in result) return result.error;
-  return Response.json({ conversation: publicConversation(result.conversation) }, { headers: { "Cache-Control": "no-store" } });
+  // Fetches a reply validated later by a human, if one is awaited.
+  const conversation = await settleWaiting(result.space, result.conversation);
+  return Response.json({ conversation: publicConversation(conversation) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: Request, context: Context) {

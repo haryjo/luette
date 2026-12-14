@@ -71,6 +71,7 @@ export function toStored(input: ConnectionInput, previous?: StoredConnection): S
       method: input.method,
       body: input.body,
       response: input.response,
+      deferred: input.deferred,
       headers,
     };
   }
@@ -140,6 +141,7 @@ export function toView(connection: StoredConnection): ConnectionView {
     method: connection.method,
     body: connection.body,
     response: connection.response,
+    deferred: connection.deferred,
     headers: connection.headers?.map((h) => ({ name: h.name, hint: h.hint })),
     source: "ui",
     broken: broken || undefined,

@@ -14,10 +14,10 @@ import {
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { formatDay, formatTime, sameDay } from "@/lib/client/format";
-import type { StoredMessage } from "@/lib/spaces/types";
+import type { PublicMessage } from "@/lib/spaces/types";
 import { Markdown } from "./Markdown";
 
-export interface UiMessage extends StoredMessage {
+export interface UiMessage extends PublicMessage {
   /** Reply still streaming. */
   pending?: boolean;
   /** The request failed before reaching the server: resend instead of regenerate. */
@@ -177,7 +177,18 @@ export function ChatScreen(props: ChatScreenProps) {
                   </div>
                 ) : (
                   <>
-                    {(m.content || m.pending) && (
+                    {m.waiting && !m.content && (
+                      <div className="bubble in waiting" role="status">
+                        <span className="typing-dots" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <span className="waiting-note">{m.waiting.note || "Réponse en attente, elle s'affichera ici dès qu'elle est envoyée."}</span>
+                      </div>
+                    )}
+
+                    {(m.content || (m.pending && !m.waiting)) && (
                       <div className="bubble in">
                         {m.content ? (
                           <Markdown text={m.content} />
@@ -215,7 +226,7 @@ export function ChatScreen(props: ChatScreenProps) {
                       </div>
                     )}
 
-                    {!m.pending && !m.error && m.content && (
+                    {!m.pending && !m.error && !m.waiting && m.content && (
                       <div className="bubble-actions">
                         <button type="button" className="icon-btn" onClick={() => copy(m)} aria-label="Copier la réponse">
                           {copiedId === m.id ? <CheckIcon size={15} /> : <CopyIcon size={15} />}

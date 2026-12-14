@@ -8,6 +8,7 @@ import { createDemoProvider } from "./demo";
 import { createOpenAIProvider } from "./openai";
 import type { ChatProvider, PublicProvider } from "./types";
 import { readConnections, revealSecrets } from "@/lib/connections/store";
+import { deferredSchema } from "@/lib/connections/schema";
 import type { ConnectionView, StoredConnection } from "@/lib/connections/types";
 
 /*
@@ -68,6 +69,7 @@ const providerSchema = z.discriminatedUnion("type", [
         doneMarker: z.string().optional(),
       })
       .optional(),
+    deferred: deferredSchema.optional(),
   }),
 ]);
 
@@ -216,7 +218,7 @@ function staticEntries(): StaticEntry[] {
 
 /** Turns a connection saved from the interface into a provider config. */
 export function configFromConnection(
-  connection: Pick<StoredConnection, "id" | "type" | "label" | "models" | "baseUrl" | "url" | "method" | "body" | "response">,
+  connection: Pick<StoredConnection, "id" | "type" | "label" | "models" | "baseUrl" | "url" | "method" | "body" | "response" | "deferred">,
   secrets: { apiKey?: string | null; headers: { name: string; value: string | null }[] },
 ): ProviderConfig {
   if (connection.type === "custom") {
@@ -230,6 +232,7 @@ export function configFromConnection(
       models: connection.models.length ? connection.models : undefined,
       body: connection.body,
       response: connection.response,
+      deferred: connection.deferred,
     };
   }
   if (connection.type === "anthropic") {

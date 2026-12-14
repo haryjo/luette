@@ -5,6 +5,7 @@ import { jsonError } from "@/lib/http";
 import { UpstreamError } from "@/lib/providers/errors";
 import { createCustomProvider } from "@/lib/providers/custom";
 import { buildProvider, configFromConnection } from "@/lib/providers/registry";
+import type { DeferredState } from "@/lib/providers/types";
 import { rateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
@@ -38,12 +39,14 @@ export async function POST(request: Request) {
 
   const started = Date.now();
   let text = "";
+  let deferred: DeferredState | undefined;
   try {
     for await (const chunk of provider.stream({
       model: provider.defaultModel,
       messages: [{ role: "user", content: "Bonjour ! Réponds en une courte phrase pour un test de connexion." }],
       conversationId: "connection-test",
       userName: "Test Parley",
+      onDeferred: (state) => (deferred = state),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
     })) {
       text += chunk;
@@ -61,6 +64,24 @@ export async function POST(request: Request) {
               ? error.message
               : "Erreur inattendue.";
     return Response.json({ ok: false, error: message, raw: raw || undefined, ms: Date.now() - started });
+  }
+
+  if (deferred && !text) {
+    // Polls once right away to check the follow-up address.
+    let check = "";
+    try {
+      const reply = await provider.poll?.(deferred, AbortSignal.timeout(10_000));
+      check = reply ? ` Une réponse est déjà disponible : « ${reply.slice(0, 300)} »` : " Aucune réponse pour l'instant (normal juste après l'envoi).";
+    } catch (error) {
+      check = ` Attention, l'adresse de suivi répond en erreur : ${error instanceof Error ? error.message : "inconnue"}.`;
+    }
+    return Response.json({
+      ok: true,
+      text: `Message accepté, réponse différée : Parley interrogera ${deferred.url} toutes les ${deferred.intervalSeconds} s.${check}`,
+      raw: raw || undefined,
+      model: provider.defaultModel,
+      ms: Date.now() - started,
+    });
   }
 
   return Response.json({

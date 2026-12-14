@@ -70,6 +70,12 @@ interface FormState {
   path: string;
   template: string;
   fallback: string;
+  deferredOn: boolean;
+  deferredWhen: "empty" | "always";
+  deferredUrl: string;
+  deferredPath: string;
+  deferredInterval: string;
+  deferredTimeout: string;
 }
 
 function initialState(view?: ConnectionView): FormState {
@@ -88,6 +94,12 @@ function initialState(view?: ConnectionView): FormState {
     path: "",
     template: "",
     fallback: "",
+    deferredOn: false,
+    deferredWhen: "empty",
+    deferredUrl: "",
+    deferredPath: "",
+    deferredInterval: "5",
+    deferredTimeout: "1440",
   };
   if (!view) return base;
   const kind: Kind = view.type === "custom" ? "custom" : view.type === "anthropic" ? "anthropic" : "openai";
@@ -108,6 +120,12 @@ function initialState(view?: ConnectionView): FormState {
     path: view.response?.path ?? "",
     template: view.response?.template ?? "",
     fallback: view.response?.fallback ?? "",
+    deferredOn: Boolean(view.deferred),
+    deferredWhen: view.deferred?.when ?? "empty",
+    deferredUrl: view.deferred?.url ?? "",
+    deferredPath: view.deferred?.path ?? "",
+    deferredInterval: String(view.deferred?.intervalSeconds ?? 5),
+    deferredTimeout: String(view.deferred?.timeoutMinutes ?? 1440),
   };
 }
 
@@ -136,6 +154,15 @@ function toInput(form: FormState): ConnectionInput {
         template: form.template.trim() || undefined,
         fallback: form.fallback.trim() || undefined,
       },
+      deferred: form.deferredOn
+        ? {
+            when: form.deferredWhen,
+            url: form.deferredUrl.trim(),
+            path: form.deferredPath.trim(),
+            intervalSeconds: Math.min(300, Math.max(3, Number.parseInt(form.deferredInterval, 10) || 5)),
+            timeoutMinutes: Math.min(10_080, Math.max(1, Number.parseInt(form.deferredTimeout, 10) || 1440)),
+          }
+        : undefined,
       models: form.models,
     };
   }
@@ -548,10 +575,109 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
                 onChange={(e) => set({ fallback: e.target.value })}
               />
               <p className="hint">
-                Affiché au lieu d&apos;une erreur quand l&apos;API répond sans texte (par exemple une demande transmise à
-                un humain). Peut aussi utiliser des champs : <code>{"{{reference}}"}</code>.
+                {form.deferredOn
+                  ? "Affiché pendant l'attente de la réponse différée, sous les points de suspension."
+                  : "Affiché au lieu d'une erreur quand l'API répond sans texte (par exemple une demande transmise à un humain)."}{" "}
+                Peut utiliser des champs : <code>{"{{reference}}"}</code>.
               </p>
             </div>
+
+            <div className="toggle-row">
+              <div>
+                <strong>Réponse différée</strong>
+                <p className="hint" style={{ margin: 0 }}>
+                  Pour une API où un humain valide la réponse : Parley attend et l&apos;affiche dès qu&apos;elle est
+                  envoyée, même des minutes plus tard.
+                </p>
+              </div>
+              <label className="switch">
+                <input type="checkbox" checked={form.deferredOn} onChange={(e) => set({ deferredOn: e.target.checked })} />
+                <span aria-hidden="true" />
+                <span className="sr-only">Réponse différée</span>
+              </label>
+            </div>
+
+            {form.deferredOn && (
+              <>
+                <div className="field-group">
+                  <label className="label" htmlFor="c-def-when">
+                    Quand attendre
+                  </label>
+                  <select
+                    id="c-def-when"
+                    className="select"
+                    value={form.deferredWhen}
+                    onChange={(e) => set({ deferredWhen: e.target.value as "empty" | "always" })}
+                  >
+                    <option value="empty">Seulement si l&apos;API ne répond pas tout de suite</option>
+                    <option value="always">Toujours : ignorer la première réponse, attendre la réponse envoyée</option>
+                  </select>
+                </div>
+                <div className="field-group">
+                  <label className="label" htmlFor="c-def-url">
+                    Adresse de suivi (GET)
+                  </label>
+                  <input
+                    id="c-def-url"
+                    className="field mono"
+                    placeholder="https://mon-api.com/tickets/{{reference}}"
+                    value={form.deferredUrl}
+                    onChange={(e) => set({ deferredUrl: e.target.value })}
+                    required
+                  />
+                  <p className="hint">
+                    Les <code>{"{{champ}}"}</code> viennent de la première réponse. Les mêmes en-têtes sont envoyés.
+                  </p>
+                </div>
+                <div className="field-group">
+                  <label className="label" htmlFor="c-def-path">
+                    Chemin de la réponse attendue
+                  </label>
+                  <input
+                    id="c-def-path"
+                    className="field mono"
+                    placeholder="messages[sender!=CUSTOMER].-1.content"
+                    value={form.deferredPath}
+                    onChange={(e) => set({ deferredPath: e.target.value })}
+                    required
+                  />
+                  <p className="hint">
+                    <code>liste[champ=valeur]</code> filtre une liste, <code>-1</code> prend le dernier élément. Dès que le
+                    texte trouvé change, il est affiché.
+                  </p>
+                </div>
+                <div className="form-row">
+                  <div className="field-group">
+                    <label className="label" htmlFor="c-def-int">
+                      Vérifier toutes les (secondes)
+                    </label>
+                    <input
+                      id="c-def-int"
+                      className="field"
+                      type="number"
+                      min={3}
+                      max={300}
+                      value={form.deferredInterval}
+                      onChange={(e) => set({ deferredInterval: e.target.value })}
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="label" htmlFor="c-def-timeout">
+                      Abandonner après (minutes)
+                    </label>
+                    <input
+                      id="c-def-timeout"
+                      className="field"
+                      type="number"
+                      min={1}
+                      max={10080}
+                      value={form.deferredTimeout}
+                      onChange={(e) => set({ deferredTimeout: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </>
         )}
 

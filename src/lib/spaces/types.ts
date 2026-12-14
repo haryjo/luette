@@ -1,4 +1,4 @@
-import type { ChatRole } from "@/lib/providers/types";
+import type { ChatRole, DeferredState } from "@/lib/providers/types";
 
 /*
  * A test session ("space" in the code): one assistant (connection + model +
@@ -44,6 +44,19 @@ export interface StoredMessage {
   error?: string;
   /** The reply was interrupted (stop button, closed tab…). */
   stopped?: boolean;
+  /** The answer is expected later (a human validates it): Parley polls for it. */
+  waiting?: WaitingReply;
+}
+
+export interface WaitingReply extends DeferredState {
+  since: string;
+  lastPoll?: string;
+}
+
+/** What the browser knows about a waiting reply (no internal address). */
+export interface PublicWaiting {
+  note?: string;
+  since: string;
 }
 
 export interface Conversation {
@@ -57,8 +70,13 @@ export interface Conversation {
   updatedAt: string;
 }
 
-export interface PublicConversation extends Omit<Conversation, "author"> {
+export interface PublicMessage extends Omit<StoredMessage, "waiting"> {
+  waiting?: PublicWaiting;
+}
+
+export interface PublicConversation extends Omit<Conversation, "author" | "messages"> {
   author: { kind: "owner" | "tester"; name: string; number: number };
+  messages: PublicMessage[];
 }
 
 export interface ConversationSummary {
