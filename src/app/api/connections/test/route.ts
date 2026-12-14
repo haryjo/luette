@@ -7,6 +7,7 @@ import { createCustomProvider } from "@/lib/providers/custom";
 import { buildProvider, configFromConnection } from "@/lib/providers/registry";
 import type { DeferredState } from "@/lib/providers/types";
 import { rateLimit } from "@/lib/security/rate-limit";
+import { randomId } from "@/lib/security/token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,7 +45,9 @@ export async function POST(request: Request) {
     for await (const chunk of provider.stream({
       model: provider.defaultModel,
       messages: [{ role: "user", content: "Bonjour ! Réponds en une courte phrase pour un test de connexion." }],
-      conversationId: "connection-test",
+      // New id per test: APIs that group messages by conversation (tickets…)
+      // start fresh instead of answering with an older reply.
+      conversationId: `connection-test-${randomId(4)}`,
       userName: "Test Parley",
       onDeferred: (state) => (deferred = state),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),

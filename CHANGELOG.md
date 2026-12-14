@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] - 2026-12-14
+
+### Fixed
+- The connection test uses a new conversation id each time, so ticket-based APIs do not answer with a reply from an earlier test.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added
