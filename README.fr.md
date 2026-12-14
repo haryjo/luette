@@ -121,11 +121,18 @@ Avec Docker, ce dossier est dans le volume `parley-data`. Sauvegardez-le et gard
 
 ## Connexions depuis l'interface
 
-L'icône **Connexions** (barre de gauche sur ordinateur, en-tête sur téléphone) est réservée au propriétaire.
+**Connexions** (en bas de la barre latérale sur ordinateur, en-tête sur téléphone) est réservé au propriétaire. Une connexion appartient à l'une de trois familles :
 
-- **OpenAI et compatibles** : choisissez un service préréglé (OpenAI, OpenRouter, Groq, Mistral, DeepSeek, Google Gemini, Ollama, LM Studio) ou « Autre ». Le bouton **Récupérer** interroge l'API pour proposer la liste des modèles.
-- **Anthropic** : clé API et modèles.
-- **API personnalisée** : URL, méthode, en-têtes, corps JSON avec des variables insérables en un clic, format de réponse et chemin du texte (voir [plus bas](#brancher-une-api-de-chat-personnalisée)).
+- **Modèle (LLM)** : choisissez le fournisseur par son logo (OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio) ou « Autre » pour toute API compatible OpenAI. Le bouton **Récupérer** interroge l'API pour proposer la liste des modèles. Anthropic utilise son propre protocole, les autres celui d'OpenAI : Parley choisit le bon tout seul.
+- **Agent** : trois champs suffisent, Parley construit la requête.
+  | Agent | Adresse | Clé | Option |
+  | --- | --- | --- | --- |
+  | **LangGraph** | serveur `langgraph dev` (port 2024) ou déploiement LangSmith ; appel à `/runs/wait` avec tout l'historique | clé LangSmith, en-tête `X-Api-Key` (facultative en local) | assistant ou nom du graphe (`agent` par défaut) |
+  | **CrewAI** | URL du crew déployé (AMP) ; Parley appelle `/kickoff` puis suit `/status/{kickoff_id}` jusqu'au résultat (`result.output`), avec une bulle d'attente | Bearer token de l'onglet Status | nom de l'input qui reçoit le message (`message` par défaut) |
+  | **n8n** | URL de production du nœud Chat Trigger ; envoie `chatInput` et `sessionId` (= la conversation, pour la mémoire) | en-tête `Authorization` si le trigger est protégé | |
+
+  Le lien **Personnaliser la requête et la réponse** ouvre la configuration complète, préremplie, pour l'adapter.
+- **API** : URL, méthode, en-têtes, corps JSON avec des variables insérables en un clic, format de réponse et chemin du texte (voir [plus bas](#brancher-une-api-de-chat-personnalisée)).
 
 Le bouton **Tester** envoie un court message avec la configuration en cours, sans l'enregistrer. Il affiche le texte obtenu, le temps de réponse et, pour une API personnalisée, la réponse brute : pratique pour trouver le bon chemin.
 
@@ -623,4 +630,4 @@ Si l'API n'est ni compatible OpenAI ni couverte par le type `custom`, ajoutez un
 
 ## Licence
 
-MIT
+MIT. Les logos des services viennent de [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT) ; noms et logos appartiennent à leurs propriétaires et servent seulement à identifier chaque service.

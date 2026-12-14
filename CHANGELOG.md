@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-14
+
+### Added
+- **Agents**: ready-made connections for **LangGraph** (`/runs/wait`, full history), **CrewAI** (`/kickoff` then `/status` until the result, with a waiting bubble) and **n8n** (Chat Trigger). Three fields to fill in; "Customize" opens the full API settings, prefilled.
+- **Service logos** in the connection form and on the connection cards (from @lobehub/icons, MIT).
+- Replies given as content blocks (`[{ "type": "text", "text": … }]`) are read as text.
+
+### Changed
+- The connection form has three families: **Model (LLM)**, **Agent** and **API**. Anthropic is now one provider among the others; Parley still uses its native protocol.
+- Connection cards show the model count only when models are set.
+
 ## [1.6.0] - 2026-12-14
 
 ### Changed

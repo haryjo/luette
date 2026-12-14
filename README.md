@@ -63,7 +63,18 @@ To let phones on your Wi‑Fi reach your computer, set `PUBLIC_URL=http://<your-
 
 ## Connecting your own agent
 
-Choose **Custom API** in the connection form:
+The connection form has three families:
+
+- **Model (LLM)**: pick the provider by its logo: OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio, or any other OpenAI-compatible API.
+- **Agent**: ready-made setups, only an address, a key and one option to fill in:
+  - **LangGraph**: `langgraph dev` server or LangSmith deployment, calls `/runs/wait` with the whole history (`X-Api-Key`, optional locally); option: assistant or graph name.
+  - **CrewAI**: deployed crew (AMP); Parley calls `/kickoff`, shows a waiting bubble and follows `/status/{kickoff_id}` until `result.output` arrives; option: the crew input that receives the message.
+  - **n8n**: production URL of a Chat Trigger node; sends `chatInput` and `sessionId` (the conversation, for agent memory).
+
+  "Customize the request and the response" opens the full API settings, prefilled.
+- **API**: any HTTP endpoint, described below.
+
+For **API**:
 
 - **URL and method** (`POST` or `PUT`), optional **headers** (values are encrypted).
 - **Request body**: a JSON template. Click a variable to insert it:
@@ -168,4 +179,4 @@ Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Service logos come from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT); names and logos belong to their owners and only identify each service.
