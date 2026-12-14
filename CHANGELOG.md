@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-15
+
+### Changed
+- **New name: Luette** (French for uvula, the small part of the throat that helps us speak), with a new logo: an arch and the hanging uvula on an orange tile.
+- **New colors**: modern orange (`#FF6A2B`, dark ink text on it for contrast) with an electric indigo accent (`#6D6AFF`) for links, steps, variables and information; warmer neutrals in both themes.
+- **Generated avatars** instead of initials (DiceBear, CC0 styles, made locally): abstract shapes on a rounded square for assistants, friendly faces on a circle for testers, a distinct one for you.
+- Docker: service, image, container and volume are now `luette` / `luette-data`; GitHub image `ghcr.io/<owner>/luette`.
+
+### Upgrading from Parley
+- Copy the old `parley-data` volume into `luette-data` once (command in the README, Docker section). Saved keys stay readable.
+- Session cookies were renamed: sign in again once, testers scan the QR code again.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added

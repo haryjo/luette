@@ -1,17 +1,21 @@
-# Parley
+<img src="docs/logo.svg" width="64" alt="Logo Luette" />
+
+# Luette
 
 [English version](README.md)
 
 ![Espace propriétaire : sessions, conversations par testeur, aperçu en direct](docs/screenshot-desktop.png)
 
-**Parley** est un playground pour tester des chats IA, un peu comme Expo Go pour les apps : vous créez une **session de test** reliée à un assistant (une connexion et un modèle : votre agent, un LLM, Ollama…), vous la partagez par QR code, chacun la teste de son côté, et vous relisez les conversations de chaque testeur.
+**Luette** est un playground pour tester des chats IA, un peu comme Expo Go pour les apps : vous créez une **session de test** reliée à un assistant (une connexion et un modèle : votre agent, un LLM, Ollama…), vous la partagez par QR code, chacun la teste de son côté, et vous relisez les conversations de chaque testeur.
+
+Le nom vient de la *luette*, la petite partie au fond de la gorge qui aide à parler.
 
 - Plusieurs sessions en parallèle, chacune avec son assistant, son QR code et son code PIN facultatif
 - Conversations regroupées par testeur, relues en direct
 - Les testeurs ne voient qu'un nom d'assistant : ni le modèle, ni la connexion, ni les instructions
 - Aperçu du chat dans un cadre téléphone ou bureau, style messagerie, mobile d'abord, thème sombre et clair
 - Plusieurs fournisseurs et modèles, sélectionnables en pleine conversation
-- Connexions configurées depuis l'interface (OpenAI, Anthropic, API compatibles OpenAI ou n'importe quelle API HTTP), avec bouton **Tester**
+- Connexions configurées depuis l'interface, en trois familles : modèles (OpenAI, Anthropic, Gemini, Mistral, Ollama…), agents (LangGraph, CrewAI, n8n) et API HTTP, avec bouton **Tester**
 - Branchement de n'importe quelle API de chat HTTP (URL, en-têtes, format de requête et de réponse)
 - Partage par QR code avec lien signé et expirable, code d'accès, limitation du débit
 - Clés API chiffrées côté serveur, jamais renvoyées au navigateur
@@ -39,8 +43,8 @@
 Avec Docker :
 
 ```bash
-git clone https://github.com/haryjo/parley.git
-cd parley
+git clone https://github.com/haryjo/luette.git
+cd luette
 cp .env.example .env
 docker compose up -d --build
 ```
@@ -115,7 +119,7 @@ Tout est dans `DATA_DIR` (par défaut `data/`), sans base de données à install
 | `settings.json` | Code propriétaire (haché avec scrypt) |
 | `secret.key` | Secret du serveur, généré au premier lancement si `AUTH_SECRET` est vide |
 
-Avec Docker, ce dossier est dans le volume `parley-data`. Sauvegardez-le et gardez-le privé : sans `secret.key`, les clés enregistrées ne peuvent plus être déchiffrées (il faut alors les ressaisir). Pour un usage intensif, remplacez `src/lib/sessions/store.ts` par une base de données.
+Avec Docker, ce dossier est dans le volume `luette-data`. Sauvegardez-le et gardez-le privé : sans `secret.key`, les clés enregistrées ne peuvent plus être déchiffrées (il faut alors les ressaisir). Pour un usage intensif, remplacez `src/lib/sessions/store.ts` par une base de données.
 
 ---
 
@@ -123,12 +127,12 @@ Avec Docker, ce dossier est dans le volume `parley-data`. Sauvegardez-le et gard
 
 **Connexions** (en bas de la barre latérale sur ordinateur, en-tête sur téléphone) est réservé au propriétaire. Une connexion appartient à l'une de trois familles :
 
-- **Modèle (LLM)** : choisissez le fournisseur par son logo (OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio) ou « Autre » pour toute API compatible OpenAI. Le bouton **Récupérer** interroge l'API pour proposer la liste des modèles. Anthropic utilise son propre protocole, les autres celui d'OpenAI : Parley choisit le bon tout seul.
-- **Agent** : trois champs suffisent, Parley construit la requête.
+- **Modèle (LLM)** : choisissez le fournisseur par son logo (OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio) ou « Autre » pour toute API compatible OpenAI. Le bouton **Récupérer** interroge l'API pour proposer la liste des modèles. Anthropic utilise son propre protocole, les autres celui d'OpenAI : Luette choisit le bon tout seul.
+- **Agent** : trois champs suffisent, Luette construit la requête.
   | Agent | Adresse | Clé | Option |
   | --- | --- | --- | --- |
   | **LangGraph** | serveur `langgraph dev` (port 2024) ou déploiement LangSmith ; appel à `/runs/wait` avec tout l'historique | clé LangSmith, en-tête `X-Api-Key` (facultative en local) | assistant ou nom du graphe (`agent` par défaut) |
-  | **CrewAI** | URL du crew déployé (AMP) ; Parley appelle `/kickoff` puis suit `/status/{kickoff_id}` jusqu'au résultat (`result.output`), avec une bulle d'attente | Bearer token de l'onglet Status | nom de l'input qui reçoit le message (`message` par défaut) |
+  | **CrewAI** | URL du crew déployé (AMP) ; Luette appelle `/kickoff` puis suit `/status/{kickoff_id}` jusqu'au résultat (`result.output`), avec une bulle d'attente | Bearer token de l'onglet Status | nom de l'input qui reçoit le message (`message` par défaut) |
   | **n8n** | URL de production du nœud Chat Trigger ; envoie `chatInput` et `sessionId` (= la conversation, pour la mémoire) | en-tête `Authorization` si le trigger est protégé | |
 
   Le lien **Personnaliser la requête et la réponse** ouvre la configuration complète, préremplie, pour l'adapter.
@@ -258,7 +262,7 @@ Le fichier est validé au démarrage ; en cas d'erreur, le détail s'affiche dan
 
 Le type `custom` permet de tester n'importe quel agent exposé en HTTP : votre propre backend, un webhook d'outil d'automatisation, une fonction serverless…
 
-Parley envoie une requête `POST` (ou `PUT`) dont le corps est construit à partir d'un **modèle JSON**, puis lit la réponse selon un **mode**.
+Luette envoie une requête `POST` (ou `PUT`) dont le corps est construit à partir d'un **modèle JSON**, puis lit la réponse selon un **mode**.
 
 ### Variables disponibles dans le modèle de corps
 
@@ -288,7 +292,7 @@ Une valeur qui vaut exactement `"{{messages}}"` est remplacée par le tableau lu
 | `sse` | Server-Sent Events (`data: {...}`) | Chaque `data` lu à `response.path`, arrêt sur `[DONE]` |
 | `ndjson` | Une ligne JSON par fragment | Chaque ligne lue à `response.path` |
 
-`response.path` est un chemin à points : `data.reply`, `choices.0.message.content`… S'il est absent, Parley cherche le texte dans les champs courants (`reply`, `response`, `answer`, `output`, `text`, `content`, `message`, `choices.0.message.content`, etc.).
+`response.path` est un chemin à points : `data.reply`, `choices.0.message.content`… S'il est absent, Luette cherche le texte dans les champs courants (`reply`, `response`, `answer`, `output`, `text`, `content`, `message`, `choices.0.message.content`, etc.).
 
 - Un **index négatif** prend un élément depuis la fin d'une liste : `replies.-1.content` est le contenu de la dernière réponse.
 - Plusieurs chemins séparés par `|` sont essayés dans l'ordre : `reply | message`.
@@ -348,7 +352,7 @@ L'API émet `data: {"delta": "Bon"}`, `data: {"delta": "jour"}`, puis `data: [DO
 
 ### Réponses différées (validation par un humain)
 
-Certaines API ne répondent pas tout de suite : un agent valide ou écrit la réponse, parfois des minutes plus tard. Avec l'option **Réponse différée** (`deferred`), Parley affiche une bulle d'attente, puis la vraie réponse dès qu'elle est envoyée, sans erreur ni message de remplacement.
+Certaines API ne répondent pas tout de suite : un agent valide ou écrit la réponse, parfois des minutes plus tard. Avec l'option **Réponse différée** (`deferred`), Luette affiche une bulle d'attente, puis la vraie réponse dès qu'elle est envoyée, sans erreur ni message de remplacement.
 
 | Champ | Rôle |
 | --- | --- |
@@ -358,11 +362,11 @@ Certaines API ne répondent pas tout de suite : un agent valide ou écrit la ré
 | `deferred.intervalSeconds` | Fréquence de vérification (5 s par défaut) |
 | `deferred.timeoutMinutes` | Abandon au bout de ce délai (24 h par défaut) |
 
-Pendant l'attente, `response.fallback` sert de texte sous la bulle (« Votre message est transmis à un conseiller »). Parley vérifie l'adresse de suivi **quand quelqu'un regarde la conversation** (le testeur ou vous), au plus une fois par intervalle : rien à installer, rien de perdu si le serveur redémarre. Dès que le texte trouvé change par rapport à l'envoi, il devient la réponse. Si le testeur écrit à nouveau pendant l'attente, la nouvelle question remplace l'attente précédente.
+Pendant l'attente, `response.fallback` sert de texte sous la bulle (« Votre message est transmis à un conseiller »). Luette vérifie l'adresse de suivi **quand quelqu'un regarde la conversation** (le testeur ou vous), au plus une fois par intervalle : rien à installer, rien de perdu si le serveur redémarre. Dès que le texte trouvé change par rapport à l'envoi, il devient la réponse. Si le testeur écrit à nouveau pendant l'attente, la nouvelle question remplace l'attente précédente.
 
 ### Exemple 4 : outil de tickets (SAV) avec validation par un agent
 
-L'API crée un ticket par conversation et renvoie le ticket complet. La proposition de l'IA (`replies`) n'est pas montrée au testeur : Parley attend la réponse réellement envoyée par l'agent, qui s'ajoute aux `messages` du ticket.
+L'API crée un ticket par conversation et renvoie le ticket complet. La proposition de l'IA (`replies`) n'est pas montrée au testeur : Luette attend la réponse réellement envoyée par l'agent, qui s'ajoute aux `messages` du ticket.
 
 ```json
 {
@@ -373,7 +377,7 @@ L'API crée un ticket par conversation et renvoie le ticket complet. La proposit
   "headers": { "X-Api-Key": "${HELPDESK_API_KEY}" },
   "body": {
     "content": "{{lastMessage}}",
-    "conversation_id": "parley-{{conversationId}}",
+    "conversation_id": "luette-{{conversationId}}",
     "customer_name": "{{userName}}",
     "message_id": "{{messageId}}"
   },
@@ -391,7 +395,7 @@ L'API crée un ticket par conversation et renvoie le ticket complet. La proposit
 }
 ```
 
-Chaque conversation Parley devient un ticket, et chaque message du testeur un message de ce ticket : tout est visible dans la boîte de réception de l'outil.
+Chaque conversation Luette devient un ticket, et chaque message du testeur un message de ce ticket : tout est visible dans la boîte de réception de l'outil.
 
 ### Sans fichier : une API personnalisée via `.env`
 
@@ -407,7 +411,7 @@ CUSTOM_API_RESPONSE_PATH=data.reply
 
 ### Tester son API à la main
 
-Parley expose une route de chat sans enregistrement ; pratique pour vérifier qu'un fournisseur répond :
+Luette expose une route de chat sans enregistrement ; pratique pour vérifier qu'un fournisseur répond :
 
 ```bash
 curl -N http://localhost:3000/api/chat \
@@ -466,10 +470,21 @@ docker compose down           # arrêter
 
 - L'image utilise la sortie `standalone` de Next.js : seul le serveur compilé est copié, exécuté par un utilisateur non root, avec un healthcheck sur `/api/health`.
 - Le dossier `./config` est monté en lecture seule dans le conteneur : placez-y `providers.json`.
-- Le volume Docker `parley-data` (monté sur `/app/data`) garde les sessions, les connexions et le code entre deux redémarrages. Sauvegarde : `docker compose cp parley:/app/data ./sauvegarde`.
-- Image prête à l'emploi publiée à chaque version : `ghcr.io/haryjo/parley:latest`.
+- Le volume Docker `luette-data` (monté sur `/app/data`) garde les sessions, les connexions et le code entre deux redémarrages. Sauvegarde : `docker compose cp luette:/app/data ./sauvegarde`.
+- Image prête à l'emploi publiée à chaque version : `ghcr.io/haryjo/luette:latest`.
 - Le port publié se règle avec `PORT` dans `.env`.
 - Pour joindre un serveur de modèles qui tourne sur la machine hôte (Ollama, LM Studio), utilisez `http://host.docker.internal:<port>`.
+
+**Venir de Parley (ancien nom, avant la 1.8.0)** : le volume s'appelait `parley-data`. Pour garder sessions, connexions et code, copiez-le une fois dans le nouveau (remplacez `chat` par le nom du dossier du projet) :
+
+```bash
+docker compose down --remove-orphans
+docker volume create chat_luette-data
+docker run --rm -v chat_parley-data:/from -v chat_luette-data:/to alpine sh -c "cp -a /from/. /to/"
+docker compose up -d --build
+```
+
+Les clés chiffrées restent lisibles. Il faut seulement se reconnecter une fois, et les testeurs rescannent le QR code.
 
 ---
 
@@ -489,7 +504,7 @@ chat.votre-domaine.com {
 }
 ```
 
-Avec nginx, gardez le streaming actif : `proxy_buffering off;` (Parley envoie déjà `X-Accel-Buffering: no`).
+Avec nginx, gardez le streaming actif : `proxy_buffering off;` (Luette envoie déjà `X-Accel-Buffering: no`).
 
 **Sur une plateforme Node.js** (Railway, Render, Fly.io, Dokploy, Coolify…) : déployez le dépôt tel quel avec le `Dockerfile`, ou avec `npm run build` puis `npm start`, et renseignez les variables d'environnement dans l'interface de la plateforme.
 
@@ -544,7 +559,7 @@ src/
 └── styles/globals.css        Thème et styles
 ```
 
-Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale `#6852D6`, définie avec les autres couleurs en variables CSS en haut de `globals.css`.
+Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale orange `#FF6A2B` (texte foncé `#1B0E05` dessus) et accent indigo `#6D6AFF`, définies avec les autres couleurs en variables CSS en haut de `globals.css`. Avatars générés localement avec [DiceBear](https://www.dicebear.com) (styles CC0) : formes abstraites pour les assistants, visages pour les testeurs.
 
 ### API des sessions de test
 

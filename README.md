@@ -1,17 +1,21 @@
-# Parley
+<img src="docs/logo.svg" width="64" alt="Luette logo" />
 
-[![CI](https://github.com/haryjo/parley/actions/workflows/ci.yml/badge.svg)](https://github.com/haryjo/parley/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-6852D6.svg)](LICENSE)
+# Luette
 
-**Parley is a self-hosted playground to test AI chats, a bit like Expo Go but for chatbots.** Create a test session for any LLM or your own agent API, share it with a QR code (and an optional PIN), let people test on their phone, and read back every conversation, tester by tester.
+[![CI](https://github.com/haryjo/luette/actions/workflows/ci.yml/badge.svg)](https://github.com/haryjo/luette/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-FF6A2B.svg)](LICENSE)
+
+**Luette is a self-hosted playground to test AI chats, a bit like Expo Go but for chatbots.** Create a test session for any LLM or your own agent API, share it with a QR code (and an optional PIN), let people test on their phone, and read back every conversation, tester by tester.
+
+The name is French for *uvula*, the small part of the throat that helps us speak.
 
 [Version française](README.fr.md)
 
-![Parley owner workspace: test sessions, conversations grouped by tester, live preview](docs/screenshot-desktop.png)
+![Luette owner workspace: test sessions, conversations grouped by tester, live preview](docs/screenshot-desktop.png)
 
 ## Why
 
-You built an agent (a custom API, an n8n workflow, a prompt on top of a model) and you want real people to try it before going live. Chat UIs like LibreChat or Open WebUI are made for daily use by a team, and observability tools like Langfuse need code changes. Parley sits in between:
+You built an agent (a custom API, an n8n workflow, a prompt on top of a model) and you want real people to try it before going live. Chat UIs like LibreChat or Open WebUI are made for daily use by a team, and observability tools like Langfuse need code changes. Luette sits in between:
 
 - **Connect anything**: OpenAI, Anthropic, any OpenAI-compatible API (OpenRouter, Groq, Mistral, Gemini, Ollama, LM Studio…) or **any HTTP endpoint** with a configurable request body and response format.
 - **Several sessions at once**: "Support agent" on your API, "Llama test" on Ollama… each with its own assistant, QR code and optional 6-digit PIN, like a Zoom meeting.
@@ -30,8 +34,8 @@ You built an agent (a custom API, an n8n workflow, a prompt on top of a model) a
 With Docker:
 
 ```bash
-git clone https://github.com/haryjo/parley.git
-cd parley
+git clone https://github.com/haryjo/luette.git
+cd luette
 cp .env.example .env
 docker compose up -d --build
 ```
@@ -68,7 +72,7 @@ The connection form has three families:
 - **Model (LLM)**: pick the provider by its logo: OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio, or any other OpenAI-compatible API.
 - **Agent**: ready-made setups, only an address, a key and one option to fill in:
   - **LangGraph**: `langgraph dev` server or LangSmith deployment, calls `/runs/wait` with the whole history (`X-Api-Key`, optional locally); option: assistant or graph name.
-  - **CrewAI**: deployed crew (AMP); Parley calls `/kickoff`, shows a waiting bubble and follows `/status/{kickoff_id}` until `result.output` arrives; option: the crew input that receives the message.
+  - **CrewAI**: deployed crew (AMP); Luette calls `/kickoff`, shows a waiting bubble and follows `/status/{kickoff_id}` until `result.output` arrives; option: the crew input that receives the message.
   - **n8n**: production URL of a Chat Trigger node; sends `chatInput` and `sessionId` (the conversation, for agent memory).
 
   "Customize the request and the response" opens the full API settings, prefilled.
@@ -94,7 +98,7 @@ For **API**:
 - **Response format**: `JSON` (text read at a dot path such as `data.reply` or `output`, auto-detected when empty), plain `text`, `SSE` stream or `NDJSON` stream. Paths accept negative indexes (`replies.-1.content` = last reply) and alternatives (`reply | message`).
 - **Response template** (JSON): compose the message from several fields, e.g. `{{replies.-1.content}}` plus `Ticket {{reference}}`.
 - **Fallback message**: shown instead of a red error when the API answers without text (request handed over to a human, proposal waiting for validation…). It also replaces a reply identical to the previous one, for APIs that return the whole thread.
-- **Deferred replies**: for APIs where a human validates the answer, Parley shows a waiting bubble and polls a follow-up address (e.g. `https://…/tickets/{{reference}}`, same headers) until a new text appears at a path such as `messages[sender!=CUSTOMER].-1.content`, then shows it, even minutes later. Polling happens only while someone looks at the conversation, at most once per interval, so there is no background job and nothing is lost on restart.
+- **Deferred replies**: for APIs where a human validates the answer, Luette shows a waiting bubble and polls a follow-up address (e.g. `https://…/tickets/{{reference}}`, same headers) until a new text appears at a path such as `messages[sender!=CUSTOMER].-1.content`, then shows it, even minutes later. Polling happens only while someone looks at the conversation, at most once per interval, so there is no background job and nothing is lost on restart.
 
 Example for an n8n Chat Trigger webhook: body `{"chatInput": "{{lastMessage}}", "sessionId": "{{conversationId}}"}`, response path `output`.
 
@@ -136,14 +140,25 @@ Providers can also come from the environment (`OPENAI_API_KEY`, `ANTHROPIC_API_K
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
+### Upgrading from Parley
+
+Luette was called Parley before 1.8.0. To keep your data with Docker Compose, copy the old volume once (replace `chat` with your project folder name):
+
+```bash
+docker compose down --remove-orphans
+docker volume create chat_luette-data
+docker run --rm -v chat_parley-data:/from -v chat_luette-data:/to alpine sh -c "cp -a /from/. /to/"
+docker compose up -d --build
+```
+
 ## Deployment
 
 - **VPS with Docker**: `docker compose up -d --build` behind an HTTPS reverse proxy (Caddy, Traefik, nginx) and set `TRUST_PROXY=true`. With nginx keep `proxy_buffering off;` for streaming.
-- **Prebuilt image**: `docker pull ghcr.io/haryjo/parley:latest` (published for each release), mount a volume on `/app/data`.
-- **Backups**: with Compose, data lives in the `parley-data` volume: `docker compose cp parley:/app/data ./backup`.
+- **Prebuilt image**: `docker pull ghcr.io/haryjo/luette:latest` (published for each release), mount a volume on `/app/data`.
+- **Backups**: with Compose, data lives in the `luette-data` volume: `docker compose cp luette:/app/data ./backup`.
 - **PaaS** (Railway, Render, Fly.io, Coolify, Dokploy…): use the Dockerfile and a persistent volume for `/app/data`.
 
-Parley keeps its rate limiter in memory and its data in files: run a single instance.
+Luette keeps its rate limiter in memory and its data in files: run a single instance.
 
 ## Development
 
@@ -179,4 +194,4 @@ Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). Service logos come from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT); names and logos belong to their owners and only identify each service.
+[MIT](LICENSE). Service logos come from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT); names and logos belong to their owners and only identify each service. Avatars are generated locally with [DiceBear](https://www.dicebear.com) (CC0 styles).
