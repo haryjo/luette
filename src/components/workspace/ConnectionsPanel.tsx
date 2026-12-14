@@ -7,30 +7,32 @@ import {
   PencilSimpleIcon,
   PlugsConnectedIcon,
   PlusIcon,
-  SparkleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { api } from "@/lib/client/api";
 import type { ConnectionView } from "@/lib/connections/types";
 import type { PublicProvider } from "@/lib/providers/types";
-import { ConnectionDialog } from "./ConnectionDialog";
+import { Logo } from "@/components/Logo";
+import { ConnectionDialog, connectionLogo } from "./ConnectionDialog";
 import { OwnerCodeDialog } from "./OwnerCodeDialog";
 
 const TYPE_LABEL: Record<ConnectionView["type"], string> = {
   openai: "OpenAI",
   "openai-compatible": "Compatible OpenAI",
   anthropic: "Anthropic",
-  custom: "API personnalisée",
+  custom: "API",
 };
 
 const SOURCE_LABEL: Record<ConnectionView["source"], string> = { ui: "", env: ".env", file: "providers.json" };
 
-function TypeIcon({ type }: { type: ConnectionView["type"] }) {
-  if (type === "custom") return <CodeIcon size={18} />;
-  if (type === "anthropic") return <SparkleIcon size={18} />;
-  return <BrainIcon size={18} />;
+function ConnectionIcon({ connection }: { connection: ConnectionView }) {
+  const logo = connectionLogo(connection);
+  if (logo) return <Logo name={logo} size={22} />;
+  return <span className="conn-icon">{connection.type === "custom" ? <CodeIcon size={18} /> : <BrainIcon size={18} />}</span>;
 }
+
+const typeLabel = (c: ConnectionView) => (c.preset ? "Agent" : TYPE_LABEL[c.type]);
 
 const host = (url?: string) => {
   try {
@@ -113,9 +115,7 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
                   style={{ "--i": i } as CSSProperties}
                 >
                   <div className="conn-card-head">
-                    <span className="conn-icon">
-                      <TypeIcon type={c.type} />
-                    </span>
+                    <ConnectionIcon connection={c} />
                     <div className="conn-card-title">
                       <strong>{c.label}</strong>
                       <span>{host(c.url ?? c.baseUrl) || "api.anthropic.com"}</span>
@@ -131,10 +131,12 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
                     )}
                   </div>
                   <div className="conn-card-foot">
-                    <span className="tag">{TYPE_LABEL[c.type]}</span>
-                    <span className="tag">
-                      {Math.max(c.models.length, 1)} modèle{c.models.length > 1 ? "s" : ""}
-                    </span>
+                    <span className="tag">{typeLabel(c)}</span>
+                    {c.models.length > 0 && (
+                      <span className="tag">
+                        {c.models.length} modèle{c.models.length > 1 ? "s" : ""}
+                      </span>
+                    )}
                     {c.broken && (
                       <span className="tag warn">
                         <WarningIcon size={11} /> clé à ressaisir
@@ -162,7 +164,7 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
               <span>
                 <PlugsConnectedIcon size={24} />
                 {connections.length ? "Ajouter une connexion" : "Ajoutez votre première connexion"}
-                <small className="faint">OpenAI, Anthropic, Ollama ou votre propre API</small>
+                <small className="faint">Un modèle, un agent ou votre propre API</small>
               </span>
             </button>
           </div>
