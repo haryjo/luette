@@ -1,6 +1,6 @@
 import { assertOk, UpstreamError } from "./errors";
 import { readLines, readSse, readText, tryParseJson } from "./stream";
-import { extractText, renderTemplate } from "./template";
+import { extractText, fallbackText, renderTemplate, textFromResponse } from "./template";
 import type { ChatProvider, ChatRequest } from "./types";
 
 export type CustomResponseMode = "json" | "text" | "sse" | "ndjson";
@@ -17,8 +17,12 @@ export interface CustomProviderOptions {
   body?: unknown;
   response?: {
     mode?: CustomResponseMode;
-    /** Dot path to the text, e.g. "data.reply" or "choices.0.delta.content". */
+    /** Dot path(s) to the text, e.g. "data.reply", "replies.-1.content" or "reply | message". */
     path?: string;
+    /** json mode: text built from the response, e.g. "{{reply}}\n\nTicket {{reference}}". */
+    template?: string;
+    /** Shown when the response holds no text (e.g. the request waits for a human). */
+    fallback?: string;
     /** For sse / ndjson: a data value that ends the stream. */
     doneMarker?: string;
   };
@@ -50,7 +54,7 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
     models,
     defaultModel: models[0],
 
-    async *stream({ model, messages, system, conversationId, signal }: ChatRequest) {
+    async *stream({ model, messages, system, conversationId, userName, signal }: ChatRequest) {
       const lastMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
       const vars = {
         model,
@@ -58,6 +62,9 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         lastMessage,
         system: system ?? "",
         conversationId: conversationId ?? "",
+        userName: userName ?? "",
+        // unique per call, handy as a de-duplication key
+        messageId: crypto.randomUUID(),
         // messages including the system prompt, OpenAI style
         chatMessages: system ? [{ role: "system", content: system }, ...messages] : messages,
       };
@@ -89,10 +96,18 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
         options.onRaw?.(raw);
         const payload = tryParseJson(raw);
         // Not JSON at all: show the raw body rather than failing.
-        const text = payload === undefined ? raw : extractText(payload, path);
+        let text =
+          payload === undefined ? raw.trim() || fallbackText({}, options.response) : textFromResponse(payload, options.response);
+        // Some APIs return the whole thread: when nothing new was produced (the
+        // request now waits for a human), the latest reply is the previous one.
+        // With a fallback message configured, show it instead of repeating.
+        const previous = [...messages].reverse().find((m) => m.role === "assistant")?.content.trim();
+        if (text && previous && text.trim() === previous && options.response?.fallback?.trim()) {
+          text = fallbackText(payload ?? {}, options.response);
+        }
         if (text === undefined) {
           throw new UpstreamError(
-            `${options.label} : réponse reçue mais aucun texte trouvé. Configurez "response.path".`,
+            `${options.label} a répondu sans texte. Indiquez le chemin du texte, un modèle de réponse ou un message par défaut dans la connexion.`,
           );
         }
         yield text;
@@ -104,13 +119,23 @@ export function createCustomProvider(options: CustomProviderOptions): ChatProvid
           ? mapAsync(readSse(response.body), (event) => event.data)
           : readLines(response.body);
 
+      let yielded = false;
+      let last: unknown;
       for await (const data of chunks) {
         options.onRaw?.(data + "\n");
         const line = data.trim();
         if (!line) continue;
-        if (line === doneMarker) return;
+        if (line === doneMarker) break;
         const payload = tryParseJson(line);
+        if (payload !== undefined) last = payload;
         const text = payload === undefined ? line : extractText(payload, path);
+        if (text) {
+          yielded = true;
+          yield text;
+        }
+      }
+      if (!yielded) {
+        const text = fallbackText(last, options.response);
         if (text) yield text;
       }
     },

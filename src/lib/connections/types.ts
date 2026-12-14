@@ -3,6 +3,13 @@
 export type ConnectionType = "openai" | "openai-compatible" | "anthropic" | "custom";
 export type ResponseMode = "json" | "text" | "sse" | "ndjson";
 
+export interface ResponseFormat {
+  mode?: ResponseMode;
+  path?: string;
+  template?: string;
+  fallback?: string;
+}
+
 /** Header as stored: the value is encrypted. */
 export interface StoredHeader {
   name: string;
@@ -25,7 +32,7 @@ export interface StoredConnection {
   url?: string;
   method?: "POST" | "PUT";
   body?: unknown;
-  response?: { mode?: ResponseMode; path?: string };
+  response?: ResponseFormat;
   headers?: StoredHeader[];
   createdAt: string;
   updatedAt: string;
@@ -43,7 +50,7 @@ export interface ConnectionView {
   url?: string;
   method?: "POST" | "PUT";
   body?: unknown;
-  response?: { mode?: ResponseMode; path?: string };
+  response?: ResponseFormat;
   headers?: { name: string; hint: string }[];
   /** "ui" can be edited; "env" / "file" come from configuration and are read-only. */
   source: "ui" | "env" | "file";

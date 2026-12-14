@@ -43,7 +43,9 @@ const VARIABLES = [
   { name: "lastMessage", help: "dernier message" },
   { name: "messages", help: "historique complet" },
   { name: "chatMessages", help: "historique + système" },
-  { name: "conversationId", help: "id de session" },
+  { name: "conversationId", help: "id de la conversation" },
+  { name: "userName", help: "prénom du testeur" },
+  { name: "messageId", help: "id unique du message" },
   { name: "system", help: "instructions" },
   { name: "model", help: "modèle choisi" },
 ];
@@ -66,6 +68,8 @@ interface FormState {
   body: string;
   mode: ResponseMode;
   path: string;
+  template: string;
+  fallback: string;
 }
 
 function initialState(view?: ConnectionView): FormState {
@@ -82,6 +86,8 @@ function initialState(view?: ConnectionView): FormState {
     body: DEFAULT_BODY,
     mode: "json",
     path: "",
+    template: "",
+    fallback: "",
   };
   if (!view) return base;
   const kind: Kind = view.type === "custom" ? "custom" : view.type === "anthropic" ? "anthropic" : "openai";
@@ -100,6 +106,8 @@ function initialState(view?: ConnectionView): FormState {
     body: view.body === undefined ? DEFAULT_BODY : JSON.stringify(view.body, null, 2),
     mode: view.response?.mode ?? "json",
     path: view.response?.path ?? "",
+    template: view.response?.template ?? "",
+    fallback: view.response?.fallback ?? "",
   };
 }
 
@@ -122,7 +130,12 @@ function toInput(form: FormState): ConnectionInput {
         .filter((h) => h.name.trim())
         .map((h) => ({ name: h.name.trim(), value: h.value.trim() || undefined })),
       body,
-      response: { mode: form.mode, path: form.path.trim() || undefined },
+      response: {
+        mode: form.mode,
+        path: form.path.trim() || undefined,
+        template: form.template.trim() || undefined,
+        fallback: form.fallback.trim() || undefined,
+      },
       models: form.models,
     };
   }
@@ -492,9 +505,52 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
                   className="field mono"
                   placeholder="auto (ex. data.reply)"
                   value={form.path}
+                  disabled={form.mode === "json" && Boolean(form.template.trim())}
                   onChange={(e) => set({ path: e.target.value })}
                 />
               </div>
+            </div>
+            <p className="hint" style={{ marginTop: -8 }}>
+              Chemins avec des points (<code>data.reply</code>), index négatif pour le dernier élément d&apos;une liste
+              (<code>replies.-1.content</code>), plusieurs choix séparés par <code>|</code>.
+            </p>
+
+            {form.mode === "json" && (
+              <div className="field-group">
+                <label className="label" htmlFor="c-template">
+                  Modèle de réponse <span className="faint">(facultatif, remplace le chemin)</span>
+                </label>
+                <textarea
+                  id="c-template"
+                  className="textarea mono"
+                  rows={3}
+                  style={{ minHeight: 72 }}
+                  spellCheck={false}
+                  placeholder={"{{reply}}\n\nTicket {{reference}} · priorité {{priority}}"}
+                  value={form.template}
+                  onChange={(e) => set({ template: e.target.value })}
+                />
+                <p className="hint">Compose le message affiché avec plusieurs champs de la réponse JSON.</p>
+              </div>
+            )}
+
+            <div className="field-group">
+              <label className="label" htmlFor="c-fallback">
+                Message si aucune réponse <span className="faint">(facultatif)</span>
+              </label>
+              <textarea
+                id="c-fallback"
+                className="textarea"
+                rows={2}
+                style={{ minHeight: 60 }}
+                placeholder="Ex. : Merci, votre message est bien reçu. Un conseiller vous répond rapidement."
+                value={form.fallback}
+                onChange={(e) => set({ fallback: e.target.value })}
+              />
+              <p className="hint">
+                Affiché au lieu d&apos;une erreur quand l&apos;API répond sans texte (par exemple une demande transmise à
+                un humain). Peut aussi utiliser des champs : <code>{"{{reference}}"}</code>.
+              </p>
             </div>
           </>
         )}

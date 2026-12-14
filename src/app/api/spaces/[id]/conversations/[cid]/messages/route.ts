@@ -73,6 +73,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       model: space.model,
       system: space.system.trim() || undefined,
       conversationId: conversation.id,
+      userName: conversation.author.name,
       messages: buildHistory(conversation.messages, settings.maxHistoryMessages),
     },
     async ({ text, error, stopped }) => {

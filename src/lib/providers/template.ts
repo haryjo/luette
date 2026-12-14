@@ -9,8 +9,8 @@
 
 export type TemplateVars = Record<string, unknown>;
 
-const EXACT = /^\{\{\s*([\w.]+)\s*\}\}$/;
-const INLINE = /\{\{\s*([\w.]+)\s*\}\}/g;
+const EXACT = /^\{\{\s*([\w.-]+)\s*\}\}$/;
+const INLINE = /\{\{\s*([\w.-]+)\s*\}\}/g;
 
 export function renderTemplate(template: unknown, vars: TemplateVars): unknown {
   if (typeof template === "string") {
@@ -31,12 +31,13 @@ export function renderTemplate(template: unknown, vars: TemplateVars): unknown {
   return template;
 }
 
-/** Reads "a.b.0.c" from an object. */
+/** Reads "a.b.0.c" from an object; a negative index counts from the end ("replies.-1.content"). */
 export function getPath(source: unknown, path: string): unknown {
   let current: unknown = source;
-  for (const part of path.split(".")) {
+  for (const part of path.trim().split(".")) {
     if (current === null || current === undefined) return undefined;
-    current = (current as Record<string, unknown>)[part];
+    if (Array.isArray(current) && /^-\d+$/.test(part)) current = current.at(Number(part));
+    else current = (current as Record<string, unknown>)[part];
   }
   return current;
 }
@@ -66,12 +67,52 @@ const COMMON_PATHS = [
 export function extractText(payload: unknown, path?: string): string | undefined {
   if (typeof payload === "string") return payload;
   if (path) {
-    const value = getPath(payload, path);
-    return typeof value === "string" ? value : value === undefined || value === null ? undefined : JSON.stringify(value);
+    // "a | b": first one that holds text.
+    for (const candidate of path.split("|")) {
+      const value = getPath(payload, candidate);
+      if (typeof value === "string" && value.trim()) return value;
+      if (value !== undefined && value !== null && typeof value !== "string") return JSON.stringify(value);
+    }
+    return undefined;
   }
   for (const candidate of COMMON_PATHS) {
     const value = getPath(payload, candidate);
     if (typeof value === "string") return value;
   }
   return undefined;
+}
+
+export interface ResponseFormat {
+  /** Dot path(s) to the text: "data.reply" or "reply | message". */
+  path?: string;
+  /** Text built from the response, e.g. "{{reply}}\n\nTicket {{reference}}". Wins over `path`. */
+  template?: string;
+  /** Shown when the response holds no text (the API answered but has nothing to say yet). */
+  fallback?: string;
+}
+
+/** Fills "{{a.b}}" with values of the response (missing values become empty). */
+export function renderFromResponse(template: string, payload: unknown): string {
+  return template.replace(INLINE, (_, name: string) => {
+    const value = getPath(payload, name);
+    if (value === undefined || value === null) return "";
+    return typeof value === "string" ? value : JSON.stringify(value);
+  });
+}
+
+/** Text to show for one response: template, then path (or guess), then fallback. */
+export function textFromResponse(payload: unknown, format: ResponseFormat = {}): string | undefined {
+  if (format.template?.trim()) {
+    const text = renderFromResponse(format.template, payload).trim();
+    if (text) return text;
+  } else {
+    const text = extractText(payload, format.path);
+    if (text?.trim()) return text;
+  }
+  return fallbackText(payload, format);
+}
+
+export function fallbackText(payload: unknown, format: ResponseFormat = {}): string | undefined {
+  const text = format.fallback?.trim() ? renderFromResponse(format.fallback, payload ?? {}).trim() : "";
+  return text || undefined;
 }

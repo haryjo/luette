@@ -56,6 +56,8 @@ export const connectionInputSchema = z.discriminatedUnion("type", [
       .object({
         mode: z.enum(["json", "text", "sse", "ndjson"]).optional(),
         path: z.string().trim().max(200).optional(),
+        template: z.string().max(2000).optional(),
+        fallback: z.string().max(1000).optional(),
       })
       .optional(),
     models: models.default([]),

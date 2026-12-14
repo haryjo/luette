@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       model: provider.defaultModel,
       messages: [{ role: "user", content: "Bonjour ! Réponds en une courte phrase pour un test de connexion." }],
       conversationId: "connection-test",
+      userName: "Test Parley",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
     })) {
       text += chunk;

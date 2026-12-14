@@ -63,6 +63,8 @@ const providerSchema = z.discriminatedUnion("type", [
       .object({
         mode: z.enum(["json", "text", "sse", "ndjson"]).optional(),
         path: z.string().optional(),
+        template: z.string().optional(),
+        fallback: z.string().optional(),
         doneMarker: z.string().optional(),
       })
       .optional(),
@@ -147,6 +149,8 @@ function fromEnv(): ProviderConfig[] {
       response: {
         mode: (env.CUSTOM_API_RESPONSE_MODE as "json" | "text" | "sse" | "ndjson") || "json",
         path: env.CUSTOM_API_RESPONSE_PATH || undefined,
+        template: env.CUSTOM_API_RESPONSE_TEMPLATE || undefined,
+        fallback: env.CUSTOM_API_RESPONSE_FALLBACK || undefined,
       },
     });
   }

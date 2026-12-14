@@ -11,6 +11,8 @@ export interface ChatRequest {
   messages: ChatMessage[];
   system?: string;
   conversationId?: string;
+  /** Who is chatting (tester's name), for APIs that want a customer name. */
+  userName?: string;
   signal: AbortSignal;
 }
 
