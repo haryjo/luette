@@ -1,17 +1,21 @@
 "use client";
 
 import {
+  BrainIcon,
+  CaretRightIcon,
   CheckCircleIcon,
+  CodeIcon,
   CloudArrowDownIcon,
   EyeIcon,
   EyeSlashIcon,
   PlayIcon,
   PlusIcon,
+  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type ConnectionTestResult } from "@/lib/client/api";
 import type { ConnectionInput } from "@/lib/connections/schema";
 import type { ConnectionView, ResponseMode } from "@/lib/connections/types";
@@ -48,6 +52,19 @@ const VARIABLES = [
   { name: "messageId", help: "id unique du message" },
   { name: "system", help: "instructions" },
   { name: "model", help: "modèle choisi" },
+];
+
+const KIND_INFO = {
+  openai: { title: "OpenAI et compatibles", text: "OpenAI, Mistral, Groq, OpenRouter, Ollama…", Icon: BrainIcon },
+  anthropic: { title: "Anthropic", text: "Les modèles Claude, avec votre clé.", Icon: SparkleIcon },
+  custom: { title: "API personnalisée", text: "Votre agent ou n'importe quel endpoint HTTP.", Icon: CodeIcon },
+} as const;
+
+const MODES: [ResponseMode, string][] = [
+  ["json", "JSON"],
+  ["text", "Texte"],
+  ["sse", "SSE"],
+  ["ndjson", "NDJSON"],
 ];
 
 const DEFAULT_BODY = `{
@@ -201,6 +218,12 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ConnectionTestResult | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Bring the test outcome into view: it sits at the end of a long form.
+  useEffect(() => {
+    if (busy === "test" || result) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [busy, result]);
 
   const editing = Boolean(connection);
   const preset = PRESETS.find((p) => p.id === form.preset) ?? PRESETS[0];
@@ -278,92 +301,125 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
         : "Pas nécessaire en local"
       : "Collez votre clé API";
 
-  return (
-    <Dialog title={editing ? "Modifier la connexion" : "Nouvelle connexion"} onClose={onClose} sheet wide>
-      {!editing && (
-        <div className="segmented" role="group" aria-label="Type de connexion">
-          {(
-            [
-              ["openai", "OpenAI et compatibles"],
-              ["anthropic", "Anthropic"],
-              ["custom", "API personnalisée"],
-            ] as const
-          ).map(([kind, text]) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={form.kind === kind}
-              onClick={() =>
-                set({
-                  kind,
-                  baseUrl: kind === "openai" ? preset.baseUrl : "",
-                  models: kind === "anthropic" ? ["claude-sonnet-4-5"] : kind === "openai" ? [...preset.models] : [],
-                })
-              }
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      )}
+  const chooseKind = (kind: Kind) =>
+    set({
+      kind,
+      baseUrl: kind === "openai" ? preset.baseUrl : "",
+      models: kind === "anthropic" ? ["claude-sonnet-4-5"] : kind === "openai" ? [...preset.models] : [],
+    });
 
+  const choosePreset = (id: string) => {
+    const next = PRESETS.find((p) => p.id === id) ?? PRESETS[0];
+    set({
+      preset: next.id,
+      baseUrl: next.baseUrl,
+      label: !form.label || PRESETS.some((p) => p.label === form.label) ? next.label : form.label,
+      // Replace the models only if they were the previous service's defaults.
+      models: form.models.join() === preset.models.join() || !form.models.length ? [...next.models] : form.models,
+    });
+    setSuggestions([]);
+  };
+
+  let step = 0;
+  const section = (title: string, hint: string, aside?: ReactNode) => (
+    <div className="form-section-head">
+      <span className="step-num">{++step}</span>
+      <div className="grow">
+        <h3>{title}</h3>
+        <p>{hint}</p>
+      </div>
+      {aside}
+    </div>
+  );
+
+  const footer = (
+    <>
+      {editing && (
+        <button type="button" className="btn btn-ghost btn-danger" onClick={remove} disabled={busy !== null}>
+          <TrashIcon size={16} />
+          <span className="hide-sm">Supprimer</span>
+        </button>
+      )}
+      <span className="grow" />
+      <button type="button" className="btn" onClick={test} disabled={busy !== null}>
+        <PlayIcon size={15} weight="fill" /> {busy === "test" ? "Test en cours…" : "Tester"}
+      </button>
+      <button type="submit" form="connection-form" className="btn btn-brand" disabled={busy !== null}>
+        {busy === "save" ? "Enregistrement…" : editing ? "Enregistrer" : "Ajouter la connexion"}
+      </button>
+    </>
+  );
+
+  return (
+    <Dialog
+      title={editing ? connection!.label : "Nouvelle connexion"}
+      description={
+        editing
+          ? `${KIND_INFO[form.kind].title} · modifiez puis testez avant d'enregistrer.`
+          : "Choisissez un type, renseignez l'accès, testez, et c'est prêt."
+      }
+      onClose={onClose}
+      drawer
+      footer={footer}
+    >
       <form
+        id="connection-form"
         className="form"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        {form.kind === "openai" && (
-          <div className="field-group">
-            <label className="label" htmlFor="c-preset">
-              Service
-            </label>
-            <select
-              id="c-preset"
-              className="select"
-              value={form.preset}
-              onChange={(e) => {
-                const next = PRESETS.find((p) => p.id === e.target.value) ?? PRESETS[0];
-                set({
-                  preset: next.id,
-                  baseUrl: next.baseUrl,
-                  label: !form.label || PRESETS.some((p) => p.label === form.label) ? next.label : form.label,
-                  // Replace the models only if they were the previous service's defaults.
-                  models:
-                    form.models.join() === preset.models.join() || !form.models.length
-                      ? [...next.models]
-                      : form.models,
-                });
-                setSuggestions([]);
-              }}
-            >
-              {PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
+        {!editing && (
+          <section className="form-section">
+            {section("Type de connexion", "Avec quoi les testeurs vont-ils discuter ?")}
+            <div className="choice-grid" role="group" aria-label="Type de connexion">
+              {(Object.keys(KIND_INFO) as Kind[]).map((kind) => {
+                const info = KIND_INFO[kind];
+                return (
+                  <button key={kind} type="button" className="choice" aria-pressed={form.kind === kind} onClick={() => chooseKind(kind)}>
+                    <info.Icon size={22} />
+                    <strong>{info.title}</strong>
+                    <span>{info.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
 
-        <div className="field-group">
-          <label className="label" htmlFor="c-label">
-            Nom affiché
-          </label>
-          <input
-            id="c-label"
-            className="field"
-            placeholder={form.kind === "custom" ? "Ex. : Agent support (n8n)" : preset.label}
-            value={form.label}
-            maxLength={60}
-            onChange={(e) => set({ label: e.target.value })}
-            required
-          />
-        </div>
-
         {form.kind !== "custom" && (
-          <>
+          <section className="form-section" key={`access-${form.kind}`}>
+            {section("Accès", "L'adresse du service et la clé. Elle est chiffrée sur le serveur.")}
+
+            {form.kind === "openai" && (
+              <div className="field-group">
+                <span className="label">Service</span>
+                <div className="pill-grid" role="group" aria-label="Service">
+                  {PRESETS.map((p) => (
+                    <button key={p.id} type="button" className="pill" aria-pressed={form.preset === p.id} onClick={() => choosePreset(p.id)}>
+                      {p.id === "other" ? "Autre" : p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="field-group">
+              <label className="label" htmlFor="c-label">
+                Nom affiché
+              </label>
+              <input
+                id="c-label"
+                className="field"
+                placeholder={preset.label}
+                value={form.label}
+                maxLength={60}
+                onChange={(e) => set({ label: e.target.value })}
+                required
+              />
+            </div>
+
             <div className="field-group">
               <label className="label" htmlFor="c-base">
                 URL de l&apos;API {form.kind === "anthropic" && <span className="faint">(facultatif)</span>}
@@ -376,9 +432,9 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
                 onChange={(e) => set({ baseUrl: e.target.value })}
                 required={form.kind === "openai"}
               />
-              {form.preset === "ollama" || form.preset === "lmstudio" ? (
+              {(form.preset === "ollama" || form.preset === "lmstudio") && form.kind === "openai" && (
                 <p className="hint">Sans Docker, remplacez host.docker.internal par localhost.</p>
-              ) : null}
+              )}
             </div>
 
             <div className="field-group">
@@ -405,296 +461,330 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
                   {showKey ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
               </div>
-              <p className="hint">Chiffrée sur le serveur, jamais renvoyée au navigateur.</p>
             </div>
-          </>
+          </section>
         )}
 
         {form.kind === "custom" && (
           <>
-            <div className="field-group">
-              <label className="label" htmlFor="c-url">
-                URL de l&apos;endpoint
-              </label>
-              <div className="input-with-button">
-                <select
-                  aria-label="Méthode HTTP"
-                  className="select"
-                  style={{ width: 92, flex: "none" }}
-                  value={form.method}
-                  onChange={(e) => set({ method: e.target.value as "POST" | "PUT" })}
-                >
-                  <option>POST</option>
-                  <option>PUT</option>
-                </select>
+            <section className="form-section" key="request">
+              {section("Requête", "Ce que Parley envoie à votre API à chaque message.")}
+              <div className="field-group">
+                <label className="label" htmlFor="c-label">
+                  Nom affiché
+                </label>
                 <input
-                  id="c-url"
-                  className="field mono"
-                  placeholder="https://mon-agent.com/api/chat"
-                  value={form.url}
-                  onChange={(e) => set({ url: e.target.value })}
+                  id="c-label"
+                  className="field"
+                  placeholder="Ex. : Agent support"
+                  value={form.label}
+                  maxLength={60}
+                  onChange={(e) => set({ label: e.target.value })}
                   required
                 />
               </div>
-            </div>
 
-            <div className="field-group">
-              <span className="label">En-têtes</span>
-              {form.headers.map((h, i) => (
-                <div key={i} className="input-with-button" style={{ marginBottom: 6 }}>
-                  <input
-                    aria-label="Nom de l'en-tête"
-                    className="field mono"
-                    style={{ flex: "0 0 38%" }}
-                    placeholder="Authorization"
-                    value={h.name}
-                    onChange={(e) =>
-                      set({ headers: form.headers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })
-                    }
-                  />
-                  <input
-                    aria-label="Valeur de l'en-tête"
-                    className="field mono"
-                    type="password"
-                    autoComplete="off"
-                    placeholder={h.hint ? `Enregistrée (${h.hint})` : "Bearer …"}
-                    value={h.value}
-                    onChange={(e) =>
-                      set({ headers: form.headers.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label="Retirer l'en-tête"
-                    onClick={() => set({ headers: form.headers.filter((_, j) => j !== i) })}
-                  >
-                    <XIcon size={16} />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => set({ headers: [...form.headers, { name: "", value: "" }] })}
-              >
-                <PlusIcon size={14} /> Ajouter un en-tête
-              </button>
-              <p className="hint">Les valeurs sont chiffrées, comme les clés API.</p>
-            </div>
-
-            <div className="field-group">
-              <label className="label" htmlFor="c-body">
-                Corps de la requête (JSON)
-              </label>
-              <div className="var-chips">
-                {VARIABLES.map((v) => (
-                  <button key={v.name} type="button" className="var-chip" onClick={() => insertVariable(v.name)} title={v.help}>
-                    {`{{${v.name}}}`}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                id="c-body"
-                ref={bodyRef}
-                className="textarea mono"
-                rows={6}
-                spellCheck={false}
-                value={form.body}
-                onChange={(e) => set({ body: e.target.value })}
-              />
-              <p className="hint">Cliquez sur une variable pour l&apos;insérer. Elle est remplacée à chaque message.</p>
-            </div>
-
-            <div className="form-row">
               <div className="field-group">
-                <label className="label" htmlFor="c-mode">
-                  Format de la réponse
+                <label className="label" htmlFor="c-url">
+                  Endpoint
                 </label>
-                <select
-                  id="c-mode"
-                  className="select"
-                  value={form.mode}
-                  onChange={(e) => set({ mode: e.target.value as ResponseMode })}
-                >
-                  <option value="json">JSON</option>
-                  <option value="text">Texte brut</option>
-                  <option value="sse">Flux SSE</option>
-                  <option value="ndjson">Flux NDJSON</option>
-                </select>
+                <div className="input-with-button">
+                  <select
+                    aria-label="Méthode HTTP"
+                    className="select"
+                    style={{ width: 92, flex: "none" }}
+                    value={form.method}
+                    onChange={(e) => set({ method: e.target.value as "POST" | "PUT" })}
+                  >
+                    <option>POST</option>
+                    <option>PUT</option>
+                  </select>
+                  <input
+                    id="c-url"
+                    className="field mono"
+                    placeholder="https://mon-agent.com/api/chat"
+                    value={form.url}
+                    onChange={(e) => set({ url: e.target.value })}
+                    required
+                  />
+                </div>
               </div>
+
+              <div className="field-group">
+                <span className="label">En-têtes</span>
+                <div className="header-rows">
+                  {form.headers.map((h, i) => (
+                    <div key={i} className="input-with-button header-row">
+                      <input
+                        aria-label="Nom de l'en-tête"
+                        className="field mono"
+                        style={{ flex: "0 0 38%" }}
+                        placeholder="X-Api-Key"
+                        value={h.name}
+                        onChange={(e) =>
+                          set({ headers: form.headers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })
+                        }
+                      />
+                      <input
+                        aria-label="Valeur de l'en-tête"
+                        className="field mono"
+                        type="password"
+                        autoComplete="off"
+                        placeholder={h.hint ? `Enregistrée (${h.hint})` : "Valeur"}
+                        value={h.value}
+                        onChange={(e) =>
+                          set({ headers: form.headers.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Retirer l'en-tête"
+                        onClick={() => set({ headers: form.headers.filter((_, j) => j !== i) })}
+                      >
+                        <XIcon size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => set({ headers: [...form.headers, { name: "", value: "" }] })}
+                >
+                  <PlusIcon size={14} /> Ajouter un en-tête
+                </button>
+                <p className="hint">Les valeurs sont chiffrées, comme les clés API.</p>
+              </div>
+
+              <div className="field-group">
+                <label className="label" htmlFor="c-body">
+                  Corps (JSON)
+                </label>
+                <textarea
+                  id="c-body"
+                  ref={bodyRef}
+                  className="textarea mono code-area"
+                  rows={6}
+                  spellCheck={false}
+                  value={form.body}
+                  onChange={(e) => set({ body: e.target.value })}
+                />
+                <div className="var-chips" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {VARIABLES.map((v) => (
+                    <button key={v.name} type="button" className="var-chip" onClick={() => insertVariable(v.name)} title={v.help}>
+                      {`{{${v.name}}}`}
+                    </button>
+                  ))}
+                </div>
+                <p className="hint">Cliquez sur une variable pour l&apos;insérer au curseur. Survolez-la pour voir ce qu&apos;elle contient.</p>
+              </div>
+            </section>
+
+            <section className="form-section" key="response">
+              {section("Réponse", "Où Parley trouve le texte à afficher.")}
+              <div className="field-group">
+                <span className="label">Format</span>
+                <div className="segmented" role="group" aria-label="Format de la réponse" style={{ width: "100%" }}>
+                  {MODES.map(([mode, text]) => (
+                    <button key={mode} type="button" aria-pressed={form.mode === mode} onClick={() => set({ mode })}>
+                      {text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="field-group">
                 <label className="label" htmlFor="c-path">
-                  Chemin du texte
+                  Chemin du texte <span className="faint">(auto si vide)</span>
                 </label>
                 <input
                   id="c-path"
                   className="field mono"
-                  placeholder="auto (ex. data.reply)"
+                  placeholder="data.reply"
                   value={form.path}
                   disabled={form.mode === "json" && Boolean(form.template.trim())}
                   onChange={(e) => set({ path: e.target.value })}
                 />
-              </div>
-            </div>
-            <p className="hint" style={{ marginTop: -8 }}>
-              Chemins avec des points (<code>data.reply</code>), index négatif pour le dernier élément d&apos;une liste
-              (<code>replies.-1.content</code>), plusieurs choix séparés par <code>|</code>.
-            </p>
-
-            {form.mode === "json" && (
-              <div className="field-group">
-                <label className="label" htmlFor="c-template">
-                  Modèle de réponse <span className="faint">(facultatif, remplace le chemin)</span>
-                </label>
-                <textarea
-                  id="c-template"
-                  className="textarea mono"
-                  rows={3}
-                  style={{ minHeight: 72 }}
-                  spellCheck={false}
-                  placeholder={"{{reply}}\n\nTicket {{reference}} · priorité {{priority}}"}
-                  value={form.template}
-                  onChange={(e) => set({ template: e.target.value })}
-                />
-                <p className="hint">Compose le message affiché avec plusieurs champs de la réponse JSON.</p>
-              </div>
-            )}
-
-            <div className="field-group">
-              <label className="label" htmlFor="c-fallback">
-                Message si aucune réponse <span className="faint">(facultatif)</span>
-              </label>
-              <textarea
-                id="c-fallback"
-                className="textarea"
-                rows={2}
-                style={{ minHeight: 60 }}
-                placeholder="Ex. : Merci, votre message est bien reçu. Un conseiller vous répond rapidement."
-                value={form.fallback}
-                onChange={(e) => set({ fallback: e.target.value })}
-              />
-              <p className="hint">
-                {form.deferredOn
-                  ? "Affiché pendant l'attente de la réponse différée, sous les points de suspension."
-                  : "Affiché au lieu d'une erreur quand l'API répond sans texte (par exemple une demande transmise à un humain)."}{" "}
-                Peut utiliser des champs : <code>{"{{reference}}"}</code>.
-              </p>
-            </div>
-
-            <div className="toggle-row">
-              <div>
-                <strong>Réponse différée</strong>
-                <p className="hint" style={{ margin: 0 }}>
-                  Pour une API où un humain valide la réponse : Parley attend et l&apos;affiche dès qu&apos;elle est
-                  envoyée, même des minutes plus tard.
+                <p className="hint">
+                  Points pour descendre (<code>data.reply</code>), <code>-1</code> pour le dernier élément d&apos;une liste,{" "}
+                  <code>|</code> pour proposer plusieurs chemins.
                 </p>
               </div>
-              <label className="switch">
-                <input type="checkbox" checked={form.deferredOn} onChange={(e) => set({ deferredOn: e.target.checked })} />
-                <span aria-hidden="true" />
-                <span className="sr-only">Réponse différée</span>
-              </label>
-            </div>
 
-            {form.deferredOn && (
-              <>
-                <div className="field-group">
-                  <label className="label" htmlFor="c-def-when">
-                    Quand attendre
-                  </label>
-                  <select
-                    id="c-def-when"
-                    className="select"
-                    value={form.deferredWhen}
-                    onChange={(e) => set({ deferredWhen: e.target.value as "empty" | "always" })}
-                  >
-                    <option value="empty">Seulement si l&apos;API ne répond pas tout de suite</option>
-                    <option value="always">Toujours : ignorer la première réponse, attendre la réponse envoyée</option>
-                  </select>
-                </div>
-                <div className="field-group">
-                  <label className="label" htmlFor="c-def-url">
-                    Adresse de suivi (GET)
-                  </label>
-                  <input
-                    id="c-def-url"
-                    className="field mono"
-                    placeholder="https://mon-api.com/tickets/{{reference}}"
-                    value={form.deferredUrl}
-                    onChange={(e) => set({ deferredUrl: e.target.value })}
-                    required
-                  />
-                  <p className="hint">
-                    Les <code>{"{{champ}}"}</code> viennent de la première réponse. Les mêmes en-têtes sont envoyés.
-                  </p>
-                </div>
-                <div className="field-group">
-                  <label className="label" htmlFor="c-def-path">
-                    Chemin de la réponse attendue
-                  </label>
-                  <input
-                    id="c-def-path"
-                    className="field mono"
-                    placeholder="messages[sender!=CUSTOMER].-1.content"
-                    value={form.deferredPath}
-                    onChange={(e) => set({ deferredPath: e.target.value })}
-                    required
-                  />
-                  <p className="hint">
-                    <code>liste[champ=valeur]</code> filtre une liste, <code>-1</code> prend le dernier élément. Dès que le
-                    texte trouvé change, il est affiché.
-                  </p>
-                </div>
-                <div className="form-row">
+              <details className="advanced" open={Boolean(form.template || form.fallback) || undefined}>
+                <summary>
+                  <CaretRightIcon size={14} weight="bold" /> Options avancées
+                </summary>
+                <div className="collapse-inner" style={{ paddingTop: 14 }}>
+                  {form.mode === "json" && (
+                    <div className="field-group">
+                      <label className="label" htmlFor="c-template">
+                        Modèle de réponse <span className="faint">(remplace le chemin)</span>
+                      </label>
+                      <textarea
+                        id="c-template"
+                        className="textarea mono"
+                        rows={3}
+                        style={{ minHeight: 72 }}
+                        spellCheck={false}
+                        placeholder={"{{reply}}\n\nRéférence {{reference}}"}
+                        value={form.template}
+                        onChange={(e) => set({ template: e.target.value })}
+                      />
+                      <p className="hint">Compose le message avec plusieurs champs de la réponse JSON.</p>
+                    </div>
+                  )}
                   <div className="field-group">
-                    <label className="label" htmlFor="c-def-int">
-                      Vérifier toutes les (secondes)
+                    <label className="label" htmlFor="c-fallback">
+                      Message si aucune réponse
                     </label>
-                    <input
-                      id="c-def-int"
-                      className="field"
-                      type="number"
-                      min={3}
-                      max={300}
-                      value={form.deferredInterval}
-                      onChange={(e) => set({ deferredInterval: e.target.value })}
+                    <textarea
+                      id="c-fallback"
+                      className="textarea"
+                      rows={2}
+                      style={{ minHeight: 60 }}
+                      placeholder="Ex. : Merci, votre message est bien reçu. Un conseiller vous répond rapidement."
+                      value={form.fallback}
+                      onChange={(e) => set({ fallback: e.target.value })}
                     />
-                  </div>
-                  <div className="field-group">
-                    <label className="label" htmlFor="c-def-timeout">
-                      Abandonner après (minutes)
-                    </label>
-                    <input
-                      id="c-def-timeout"
-                      className="field"
-                      type="number"
-                      min={1}
-                      max={10080}
-                      value={form.deferredTimeout}
-                      onChange={(e) => set({ deferredTimeout: e.target.value })}
-                    />
+                    <p className="hint">
+                      {form.deferredOn
+                        ? "Affiché pendant l'attente de la réponse différée."
+                        : "Affiché au lieu d'une erreur quand l'API répond sans texte."}{" "}
+                      Peut utiliser des champs : <code>{"{{reference}}"}</code>.
+                    </p>
                   </div>
                 </div>
-              </>
-            )}
+              </details>
+            </section>
+
+            <section className="form-section" key="deferred">
+              {section(
+                "Réponse différée",
+                "Quand un humain valide la réponse : Parley patiente et l'affiche dès qu'elle arrive.",
+                <label className="switch">
+                  <input type="checkbox" checked={form.deferredOn} onChange={(e) => set({ deferredOn: e.target.checked })} />
+                  <span aria-hidden="true" />
+                  <span className="sr-only">Activer la réponse différée</span>
+                </label>,
+              )}
+              <div className={`collapse${form.deferredOn ? " open" : ""}`} aria-hidden={!form.deferredOn}>
+                <div>
+                  <div className="collapse-inner">
+                    <div className="field-group">
+                      <span className="label">Quand attendre</span>
+                      <div className="segmented" role="group" aria-label="Quand attendre" style={{ width: "100%" }}>
+                        <button
+                          type="button"
+                          aria-pressed={form.deferredWhen === "empty"}
+                          onClick={() => set({ deferredWhen: "empty" })}
+                          tabIndex={form.deferredOn ? 0 : -1}
+                        >
+                          Si pas de réponse immédiate
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={form.deferredWhen === "always"}
+                          onClick={() => set({ deferredWhen: "always" })}
+                          tabIndex={form.deferredOn ? 0 : -1}
+                        >
+                          Toujours
+                        </button>
+                      </div>
+                    </div>
+                    <div className="field-group">
+                      <label className="label" htmlFor="c-def-url">
+                        Adresse de suivi (GET)
+                      </label>
+                      <input
+                        id="c-def-url"
+                        className="field mono"
+                        placeholder="https://mon-api.com/tickets/{{reference}}"
+                        value={form.deferredUrl}
+                        onChange={(e) => set({ deferredUrl: e.target.value })}
+                        required={form.deferredOn}
+                        tabIndex={form.deferredOn ? 0 : -1}
+                      />
+                      <p className="hint">
+                        Les <code>{"{{champ}}"}</code> viennent de la première réponse. Les mêmes en-têtes sont envoyés.
+                      </p>
+                    </div>
+                    <div className="field-group">
+                      <label className="label" htmlFor="c-def-path">
+                        Chemin de la réponse attendue
+                      </label>
+                      <input
+                        id="c-def-path"
+                        className="field mono"
+                        placeholder="messages[sender!=CUSTOMER].-1.content"
+                        value={form.deferredPath}
+                        onChange={(e) => set({ deferredPath: e.target.value })}
+                        required={form.deferredOn}
+                        tabIndex={form.deferredOn ? 0 : -1}
+                      />
+                      <p className="hint">
+                        <code>liste[champ=valeur]</code> filtre une liste. Dès que le texte trouvé change, il est affiché.
+                      </p>
+                    </div>
+                    <div className="form-row">
+                      <div className="field-group">
+                        <label className="label" htmlFor="c-def-int">
+                          Vérifier toutes les
+                        </label>
+                        <div className="unit-field">
+                          <input
+                            id="c-def-int"
+                            className="field"
+                            type="number"
+                            min={3}
+                            max={300}
+                            value={form.deferredInterval}
+                            onChange={(e) => set({ deferredInterval: e.target.value })}
+                            tabIndex={form.deferredOn ? 0 : -1}
+                          />
+                          <span>s</span>
+                        </div>
+                      </div>
+                      <div className="field-group">
+                        <label className="label" htmlFor="c-def-timeout">
+                          Abandonner après
+                        </label>
+                        <div className="unit-field">
+                          <input
+                            id="c-def-timeout"
+                            className="field"
+                            type="number"
+                            min={1}
+                            max={10080}
+                            value={form.deferredTimeout}
+                            onChange={(e) => set({ deferredTimeout: e.target.value })}
+                            tabIndex={form.deferredOn ? 0 : -1}
+                          />
+                          <span>min</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
           </>
         )}
 
-        <div className="field-group">
-          <label className="label" htmlFor="c-model">
-            Modèles {form.kind === "custom" && <span className="faint">(facultatif)</span>}
-          </label>
+        <section className="form-section">
+          {section(
+            "Modèles",
+            form.kind === "custom"
+              ? "Facultatif : seulement si votre API accepte un nom de modèle."
+              : "Le premier est proposé par défaut dans les sessions.",
+          )}
           {form.models.length > 0 && (
             <div className="model-chips">
-              {form.models.map((m) => (
-                <span key={m} className="model-chip">
+              {form.models.map((m, i) => (
+                <span key={m} className={`model-chip${i === 0 ? " first" : ""}`}>
                   {m}
-                  <button
-                    type="button"
-                    aria-label={`Retirer ${m}`}
-                    onClick={() => set({ models: form.models.filter((x) => x !== m) })}
-                  >
+                  <button type="button" aria-label={`Retirer ${m}`} onClick={() => set({ models: form.models.filter((x) => x !== m) })}>
                     <XIcon size={12} />
                   </button>
                 </span>
@@ -704,6 +794,7 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
           <div className="input-with-button">
             <input
               id="c-model"
+              aria-label="Ajouter un modèle"
               className="field mono"
               list="c-model-list"
               placeholder={form.kind === "custom" ? "default" : "Nom du modèle puis Entrée"}
@@ -726,22 +817,35 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
             </datalist>
             {form.kind !== "custom" && (
               <button type="button" className="btn" onClick={fetchModels} disabled={busy !== null}>
-                <CloudArrowDownIcon size={16} /> {busy === "models" ? "…" : "Récupérer"}
+                <CloudArrowDownIcon size={16} /> {busy === "models" ? "Recherche…" : "Récupérer"}
               </button>
             )}
           </div>
-          <p className="hint">
-            {suggestions.length
-              ? `${suggestions.length} modèles trouvés : commencez à taper pour les voir.`
-              : "Le premier modèle est celui proposé par défaut."}
-          </p>
-        </div>
+          {suggestions.length > 0 && (
+            <p className="hint" style={{ marginTop: -6 }}>
+              {suggestions.length} modèles trouvés : commencez à taper pour les voir.
+            </p>
+          )}
+        </section>
+
+        {busy === "test" && (
+          <div className="test-result pending" role="status">
+            <div className="test-head">
+              <span className="typing-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              Envoi d&apos;un message de test…
+            </div>
+          </div>
+        )}
 
         {result && (
           <div className={`test-result ${result.ok ? "ok" : "fail"}`} role="status">
             <div className="test-head">
               {result.ok ? <CheckCircleIcon size={18} weight="fill" /> : <WarningCircleIcon size={18} weight="fill" />}
-              {result.ok ? `Ça marche (${result.ms} ms)` : "Échec du test"}
+              {result.ok ? `Ça marche · ${result.ms} ms` : "Échec du test"}
             </div>
             {result.text && <p className="test-text">{result.text}</p>}
             {result.error && <p className="test-text">{result.error}</p>}
@@ -759,22 +863,7 @@ export function ConnectionDialog({ connection, onClose, onSaved }: ConnectionDia
             {error}
           </p>
         )}
-
-        <div className="form-actions">
-          {editing && (
-            <button type="button" className="btn btn-danger" onClick={remove} disabled={busy !== null}>
-              <TrashIcon size={16} />
-              <span className="hide-sm">Supprimer</span>
-            </button>
-          )}
-          <span className="grow" />
-          <button type="button" className="btn" onClick={test} disabled={busy !== null}>
-            <PlayIcon size={15} weight="fill" /> {busy === "test" ? "Test…" : "Tester"}
-          </button>
-          <button type="submit" className="btn btn-brand" disabled={busy !== null}>
-            {busy === "save" ? "Enregistrement…" : "Enregistrer"}
-          </button>
-        </div>
+        <div ref={resultRef} aria-hidden="true" style={{ marginTop: -16 }} />
       </form>
     </Dialog>
   );

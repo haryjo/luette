@@ -1,7 +1,16 @@
 "use client";
 
-import { BrainIcon, CodeIcon, LockKeyIcon, PlugsConnectedIcon, PlusIcon, SparkleIcon, WarningIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  BrainIcon,
+  CodeIcon,
+  LockKeyIcon,
+  PencilSimpleIcon,
+  PlugsConnectedIcon,
+  PlusIcon,
+  SparkleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { api } from "@/lib/client/api";
 import type { ConnectionView } from "@/lib/connections/types";
 import type { PublicProvider } from "@/lib/providers/types";
@@ -72,59 +81,57 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
     }
   };
 
-  return (
-    <>
-      <div className="panel-head">
-        <h2>Connexions</h2>
-        <button type="button" className="btn btn-brand" onClick={() => setEditing("new")}>
-          <PlusIcon size={16} weight="bold" /> Ajouter
-        </button>
-      </div>
-      <p className="panel-intro">Les modèles et les API avec lesquels on peut discuter. Les clés restent sur le serveur.</p>
-      {error && (
-        <p className="alert" style={{ margin: "0 16px 10px" }}>
-          {error}
-        </p>
-      )}
+  const hasList = connections !== null;
 
-      <div className="sessions">
-        {connections?.length === 0 && (
-          <div className="empty-list">
-            <PlugsConnectedIcon size={26} />
-            <p style={{ margin: "8px 0 12px" }}>Aucune connexion. Ajoutez une clé OpenAI, Anthropic, ou l&apos;URL de votre agent.</p>
-            <button type="button" className="btn btn-brand" onClick={() => setEditing("new")}>
-              Ajouter une connexion
-            </button>
+  return (
+    <div className="page">
+      <div className="page-inner">
+        <div className="page-head">
+          <div>
+            <h1>Connexions</h1>
+            <p>Les modèles et les API avec lesquels on peut discuter. Les clés restent chiffrées sur le serveur.</p>
           </div>
+          <button type="button" className="btn btn-brand" onClick={() => setEditing("new")}>
+            <PlusIcon size={16} weight="bold" /> Ajouter
+          </button>
+        </div>
+
+        {error && (
+          <p className="alert" style={{ marginBottom: 16 }}>
+            {error}
+          </p>
         )}
 
-        {connections?.map((c) => {
-          const readOnly = c.source !== "ui";
-          return (
-            <div key={`${c.source}:${c.id}`} className={`conn-item${c.enabled ? "" : " off"}`}>
-              <button
-                type="button"
-                className="conn-main"
-                onClick={() => !readOnly && setEditing(c)}
-                disabled={readOnly}
-                title={readOnly ? `Défini dans ${SOURCE_LABEL[c.source]} : modifiez ce fichier.` : "Modifier"}
-              >
-                <span className="conn-icon">
-                  <TypeIcon type={c.type} />
-                </span>
-                <span className="session-body">
-                  <span className="session-title" style={{ display: "block" }}>
-                    {c.label}
-                  </span>
-                  <span className="session-preview" style={{ display: "block" }}>
-                    {TYPE_LABEL[c.type]} · {host(c.url ?? c.baseUrl) || "api.anthropic.com"}
-                  </span>
-                  <span className="session-meta">
-                    {readOnly && (
-                      <span className="tag">
-                        <LockKeyIcon size={11} /> {SOURCE_LABEL[c.source]}
-                      </span>
+        {hasList && (
+          <div className="card-grid stagger">
+            {connections.map((c, i) => {
+              const readOnly = c.source !== "ui";
+              return (
+                <article
+                  key={`${c.source}:${c.id}`}
+                  className={`conn-card${c.enabled ? "" : " off"}`}
+                  style={{ "--i": i } as CSSProperties}
+                >
+                  <div className="conn-card-head">
+                    <span className="conn-icon">
+                      <TypeIcon type={c.type} />
+                    </span>
+                    <div className="conn-card-title">
+                      <strong>{c.label}</strong>
+                      <span>{host(c.url ?? c.baseUrl) || "api.anthropic.com"}</span>
+                    </div>
+                    {!readOnly && (
+                      <label className="switch" title={c.enabled ? "Désactiver" : "Activer"}>
+                        <input type="checkbox" checked={c.enabled} onChange={() => toggle(c)} />
+                        <span aria-hidden="true" />
+                        <span className="sr-only">
+                          {c.enabled ? "Désactiver" : "Activer"} {c.label}
+                        </span>
+                      </label>
                     )}
+                  </div>
+                  <div className="conn-card-foot">
+                    <span className="tag">{TYPE_LABEL[c.type]}</span>
                     <span className="tag">
                       {Math.max(c.models.length, 1)} modèle{c.models.length > 1 ? "s" : ""}
                     </span>
@@ -133,28 +140,43 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
                         <WarningIcon size={11} /> clé à ressaisir
                       </span>
                     )}
-                  </span>
-                </span>
-              </button>
-              {!readOnly && (
-                <label className="switch" title={c.enabled ? "Désactiver" : "Activer"}>
-                  <input type="checkbox" checked={c.enabled} onChange={() => toggle(c)} />
-                  <span aria-hidden="true" />
-                  <span className="sr-only">{c.enabled ? "Désactiver" : "Activer"} {c.label}</span>
-                </label>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                    {readOnly ? (
+                      <span className="tag" title={`Définie dans ${SOURCE_LABEL[c.source]} : modifiez ce fichier.`}>
+                        <LockKeyIcon size={11} /> {SOURCE_LABEL[c.source]}
+                      </span>
+                    ) : (
+                      <button type="button" className="btn btn-sm" onClick={() => setEditing(c)}>
+                        <PencilSimpleIcon size={14} /> Modifier
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+            <button
+              type="button"
+              className="add-card"
+              onClick={() => setEditing("new")}
+              style={{ "--i": connections.length } as CSSProperties}
+            >
+              <span>
+                <PlugsConnectedIcon size={24} />
+                {connections.length ? "Ajouter une connexion" : "Ajoutez votre première connexion"}
+                <small className="faint">OpenAI, Anthropic, Ollama ou votre propre API</small>
+              </span>
+            </button>
+          </div>
+        )}
 
-      {canChangeCode && (
-        <div className="panel-foot">
-          <button type="button" className="btn btn-block" onClick={() => setCodeOpen(true)}>
-            <LockKeyIcon size={16} /> Changer le code d&apos;accès
-          </button>
-        </div>
-      )}
+        {canChangeCode && (
+          <div className="page-foot">
+            <span>Le code d&apos;accès protège cet espace propriétaire.</span>
+            <button type="button" className="btn" onClick={() => setCodeOpen(true)}>
+              <LockKeyIcon size={16} /> Changer le code
+            </button>
+          </div>
+        )}
+      </div>
 
       {editing && (
         <ConnectionDialog
@@ -167,6 +189,6 @@ export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithFo
         />
       )}
       {codeOpen && <OwnerCodeDialog onClose={() => setCodeOpen(false)} />}
-    </>
+    </div>
   );
 }
