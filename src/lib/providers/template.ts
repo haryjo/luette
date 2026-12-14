@@ -77,6 +77,14 @@ const COMMON_PATHS = [
 ];
 
 /** Extracts the reply text from a parsed payload, with an explicit path or by guessing. */
+/** Content given as blocks, e.g. [{ type: "text", text: "…" }], joined into one text. */
+function blocksText(value: unknown): string | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const texts = value.map((item) => (item && typeof item === "object" ? (item as { text?: unknown }).text : undefined));
+  if (!texts.some((t) => typeof t === "string")) return undefined;
+  return texts.filter((t): t is string => typeof t === "string").join("");
+}
+
 export function extractText(payload: unknown, path?: string): string | undefined {
   if (typeof payload === "string") return payload;
   if (path) {
@@ -84,6 +92,8 @@ export function extractText(payload: unknown, path?: string): string | undefined
     for (const candidate of path.split("|")) {
       const value = getPath(payload, candidate);
       if (typeof value === "string" && value.trim()) return value;
+      const joined = blocksText(value);
+      if (joined !== undefined) return joined;
       if (value !== undefined && value !== null && typeof value !== "string") return JSON.stringify(value);
     }
     return undefined;
