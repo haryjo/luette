@@ -31,7 +31,7 @@ export function SpaceList({ spaces, activeId, onSelect, roomy }: SpaceListProps)
           onClick={() => onSelect(s.id)}
           style={{ "--i": i } as CSSProperties}
         >
-          <Avatar name={s.assistantName} size={roomy ? 40 : 32} color="var(--brand)" />
+          <Avatar name={s.assistantName} kind="assistant" size={roomy ? 40 : 32} />
           <span className="side-item-body">
             <span className="side-item-title">{s.name}</span>
             <span className="side-item-meta">

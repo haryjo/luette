@@ -37,18 +37,3 @@ export function formatGroup(iso: string): string {
 }
 
 export const sameDay = (a: string, b: string) => startOfDay(new Date(a)) === startOfDay(new Date(b));
-
-export function initials(name: string): string {
-  const parts = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
-}
-
-const PALETTE = ["#6852d6", "#d4683f", "#2f9e72", "#c2457a", "#3c7fd8", "#b08a1e", "#7a5cc7", "#2b8fa3"];
-
-/** Stable color for a name, so the same tester always gets the same avatar. */
-export function colorFor(name: string): string {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return PALETTE[hash % PALETTE.length];
-}

@@ -47,7 +47,7 @@ export function TesterApp({ space, testerName, initialConversations, maxInputCha
   const list = (
     <>
       <div className="mobile-head">
-        <Avatar name={space.assistantName} size={34} color="var(--brand)" />
+        <Avatar name={space.assistantName} kind="assistant" size={34} />
         <div style={{ minWidth: 0 }}>
           <div className="chat-name">{space.assistantName}</div>
           <div className="chat-status">{space.name}</div>

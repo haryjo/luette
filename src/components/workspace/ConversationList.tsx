@@ -96,7 +96,7 @@ export function ConversationList({
           >
             {groupByAuthor ? (
               <div className="author-head">
-                <Avatar name={group.label} size={26} />
+                <Avatar name={group.label} kind={group.owner ? "owner" : "person"} size={28} />
                 <span>{group.label}</span>
                 <span className="faint small">
                   {group.items.length} conversation

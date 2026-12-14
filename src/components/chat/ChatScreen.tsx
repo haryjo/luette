@@ -97,7 +97,7 @@ export function ChatScreen(props: ChatScreenProps) {
           </button>
         )}
         <div className="chat-who">
-          <Avatar name={name} size={38} color="var(--brand)" />
+          <Avatar name={name} kind="assistant" size={38} />
           <div className="chat-who-text">
             <div className="chat-name">{name}</div>
             <div className={`chat-status${streaming ? " typing" : ""}`}>
@@ -129,7 +129,7 @@ export function ChatScreen(props: ChatScreenProps) {
         {loading ? null : messages.length === 0 && !welcome ? (
           <div className="chat-empty" style={{ height: "100%" }}>
             <div>
-              <Avatar name={name} size={56} color="var(--brand)" />
+              <Avatar name={name} kind="assistant" size={56} />
               <h3>{name}</h3>
               <p>
                 {readOnly

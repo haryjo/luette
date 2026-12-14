@@ -43,7 +43,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
         ) : (
           <>
             <div className="join-head">
-              <Avatar name={space.assistantName} size={52} color="var(--brand)" />
+              <Avatar name={space.assistantName} kind="assistant" size={52} />
               <div>
                 <h1 style={{ margin: 0 }}>{space.assistantName}</h1>
                 <p>{space.name}</p>

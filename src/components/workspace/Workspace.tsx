@@ -91,7 +91,7 @@ export function Workspace(props: WorkspaceProps) {
   useEffect(() => {
     // Restoring the preview size saved by this browser.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDevice(load<Device>("parley:device", "phone"));
+    setDevice(load<Device>("luette:device", "phone"));
   }, []);
 
   // ---- load the selected session and its conversations
@@ -205,7 +205,7 @@ export function Workspace(props: WorkspaceProps) {
 
   const setDeviceMode = (mode: Device) => {
     setDevice(mode);
-    save("parley:device", mode);
+    save("luette:device", mode);
   };
 
   const hasReal = providers.some((p) => p.type !== "demo");
@@ -429,7 +429,7 @@ export function Workspace(props: WorkspaceProps) {
             <span className="side-count">{providers.filter((p) => p.type !== "demo").length}</span>
           </button>
           <div className="side-footer">
-            <span className="faint">Parley</span>
+            <span className="faint">Luette</span>
             <ThemeToggle />
             {privateMode && (
               <button type="button" className="icon-btn" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter">
@@ -447,7 +447,7 @@ export function Workspace(props: WorkspaceProps) {
       ) : space ? (
         <main className="main" key={space.id}>
           <header className="main-head">
-            <Avatar name={space.assistantName} size={40} color="var(--brand)" />
+            <Avatar name={space.assistantName} kind="assistant" size={40} />
             <div className="main-title">
               <h1 title={space.name}>{space.name}</h1>
               <div className="main-meta">{spaceMeta}</div>
@@ -495,7 +495,7 @@ export function Workspace(props: WorkspaceProps) {
                 ) : (
                   <div className="chat-empty" style={{ height: "100%" }}>
                     <div>
-                      <Avatar name={space.assistantName} size={56} color="var(--brand)" />
+                      <Avatar name={space.assistantName} kind="assistant" size={56} />
                       <h3>{space.assistantName}</h3>
                       <p>
                         {conversations.length
