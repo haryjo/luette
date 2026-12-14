@@ -2,17 +2,18 @@
 
 import {
   ArrowLeftIcon,
+  ChatCircleDotsIcon,
   ChatsCircleIcon,
   DesktopIcon,
   DeviceMobileIcon,
   GearSixIcon,
+  LockKeyIcon,
   PlugsConnectedIcon,
   PlusIcon,
   QrCodeIcon,
   SignOutIcon,
-  UserIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Brand } from "@/components/Brand";
 import { ChatScreen } from "@/components/chat/ChatScreen";
@@ -73,6 +74,7 @@ export function Workspace(props: WorkspaceProps) {
   const [panel, setPanel] = useState<Panel>(needsConnection ? "connections" : "spaces");
   const [firstConnection] = useState(needsConnection);
   const [view, setView] = useState<MobileView>(needsConnection ? "connections" : "spaces");
+  const [back, setBack] = useState(false);
   const [device, setDevice] = useState<Device>("phone");
   const [dialog, setDialog] = useState<"new" | "edit" | "share" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -143,7 +145,12 @@ export function Workspace(props: WorkspaceProps) {
     return () => clearInterval(timer);
   }, [readOnly, refresh]);
 
-  // ---- navigation
+  // ---- navigation (phones: screens slide in, going back fades)
+  const go = (next: MobileView, backwards = false) => {
+    setBack(backwards);
+    setView(next);
+  };
+
   const selectSpace = (id: string) => {
     if (id !== spaceId) {
       setSpace(null);
@@ -153,20 +160,20 @@ export function Workspace(props: WorkspaceProps) {
       setSpaceId(id);
       setNotice(null);
     }
-    setView("space");
+    go("space");
     setPanel("spaces");
   };
 
   const selectConversation = (id: string) => {
     setDrafting(false);
     openConversation(id);
-    setView("chat");
+    go("chat");
   };
 
   const testMyself = () => {
     openConversation(null);
     setDrafting(true);
-    setView("chat");
+    go("chat");
   };
 
   const onSpaceSaved = (detail: SpaceDetail, summary: SpaceSummary) => {
@@ -186,7 +193,7 @@ export function Workspace(props: WorkspaceProps) {
     openConversation(null);
     setDrafting(false);
     setSpaceId(rest[0]?.id ?? null);
-    setView("spaces");
+    go("spaces", true);
   };
 
   const updateProviders = useCallback((next: PublicProvider[]) => setProviders(next), []);
@@ -224,28 +231,26 @@ export function Workspace(props: WorkspaceProps) {
         onStop={chat.stop}
         onRegenerate={chat.regenerate}
         onRetry={chat.retry}
-        onBack={mobile ? () => setView("space") : undefined}
+        onBack={mobile ? () => go("space", true) : undefined}
       />
     );
 
+  const openConnections = () => {
+    setPanel("connections");
+    go("connections");
+  };
+
   const demoBanner = !hasReal && (
-    <button
-      type="button"
-      className="banner"
-      onClick={() => {
-        setPanel("connections");
-        setView("connections");
-      }}
-    >
+    <button type="button" className="banner" onClick={openConnections}>
       <PlugsConnectedIcon size={18} />
       <span>
-        Aucune connexion : seul le modèle démo est disponible. <strong>Ajouter une connexion</strong>
+        Seul le modèle démo est disponible. <strong>Ajouter une connexion</strong>
       </span>
     </button>
   );
 
   const noticeBar = notice && (
-    <p className="alert" role="status" style={{ margin: "0 16px 10px" }}>
+    <p className="alert" role="status">
       {notice}
     </p>
   );
@@ -258,6 +263,23 @@ export function Workspace(props: WorkspaceProps) {
       emptyText="Aucune conversation pour l'instant. Partagez le QR code ou testez vous-même."
       onSelect={selectConversation}
     />
+  );
+
+  const spaceMeta = space && (
+    <>
+      <span className={`tag${space.access.open ? " live" : " warn"}`}>
+        <span className={`status-dot${space.access.open ? " on" : ""}`} style={space.access.open ? undefined : { background: "currentColor" }} />
+        {space.access.open ? "Ouverte" : "Fermée"}
+      </span>
+      {space.access.pinRequired && (
+        <span className="tag">
+          <LockKeyIcon size={11} /> PIN
+        </span>
+      )}
+      <span>
+        {providerLabel} · {space.model}
+      </span>
+    </>
   );
 
   const dialogs = (
@@ -292,84 +314,89 @@ export function Workspace(props: WorkspaceProps) {
     </>
   );
 
-  if (isDesktop === null) return <div className="app" aria-busy="true" />;
+  if (isDesktop === null) return <div className="shell" aria-busy="true" />;
 
   // ---------------- phones
   if (!isDesktop) {
     return (
       <div className="mobile">
-        {view === "connections" && (
-          <>
-            <div className="mobile-head">
-              <button type="button" className="icon-btn" onClick={() => setView("spaces")} aria-label="Retour">
-                <ArrowLeftIcon size={20} />
-              </button>
-              <span className="spacer" />
-              <ThemeToggle />
-            </div>
-            <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} />
-          </>
-        )}
-
-        {view === "spaces" && (
-          <>
-            <div className="mobile-head">
-              <Brand />
-              <span className="spacer" />
-              <button type="button" className="icon-btn" onClick={() => setView("connections")} aria-label="Connexions">
-                <PlugsConnectedIcon size={20} />
-              </button>
-              <ThemeToggle />
-              {privateMode && (
-                <button type="button" className="icon-btn" onClick={signOut} aria-label="Se déconnecter">
-                  <SignOutIcon size={19} />
+        <div className={`view${back ? " back" : ""}`} key={view}>
+          {view === "connections" && (
+            <>
+              <div className="mobile-head">
+                <button type="button" className="icon-btn" onClick={() => go("spaces", true)} aria-label="Retour">
+                  <ArrowLeftIcon size={20} />
                 </button>
-              )}
-            </div>
-            <div className="mobile-intro">
-              <h1>Sessions</h1>
-              <p>Chaque session a son assistant et son QR code.</p>
-              <button type="button" className="btn btn-brand btn-lg btn-block" onClick={() => setDialog("new")}>
-                <PlusIcon size={18} weight="bold" /> Nouvelle session
-              </button>
-            </div>
-            {demoBanner}
-            {noticeBar}
-            <SpaceList spaces={spaces} providers={providers} activeId={spaceId} onSelect={selectSpace} onNew={() => setDialog("new")} />
-          </>
-        )}
+                <span className="spacer" />
+                <ThemeToggle />
+              </div>
+              <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} />
+            </>
+          )}
 
-        {view === "space" && space && (
-          <>
-            <div className="mobile-head">
-              <button type="button" className="icon-btn" onClick={() => setView("spaces")} aria-label="Retour aux sessions">
-                <ArrowLeftIcon size={20} />
-              </button>
-              <span className="spacer" />
-              <button type="button" className="icon-btn" onClick={() => setDialog("edit")} aria-label="Paramètres">
-                <GearSixIcon size={20} />
-              </button>
-            </div>
-            <div className="mobile-intro">
-              <h1>{space.name}</h1>
-              <p>
-                {providerLabel} · {space.model}
-                {!space.access.open && " · fermée"}
-              </p>
-              <div className="row" style={{ gap: 8 }}>
-                <button type="button" className="btn btn-brand btn-lg" style={{ flex: 1 }} onClick={() => setDialog("share")}>
-                  <QrCodeIcon size={18} /> Partager
+          {view === "spaces" && (
+            <>
+              <div className="mobile-head">
+                <Brand />
+                <span className="spacer" />
+                <button type="button" className="icon-btn" onClick={openConnections} aria-label="Connexions">
+                  <PlugsConnectedIcon size={20} />
                 </button>
-                <button type="button" className="btn btn-lg" style={{ flex: 1 }} onClick={testMyself}>
-                  <UserIcon size={18} /> Tester
+                <ThemeToggle />
+                {privateMode && (
+                  <button type="button" className="icon-btn" onClick={signOut} aria-label="Se déconnecter">
+                    <SignOutIcon size={19} />
+                  </button>
+                )}
+              </div>
+              <div className="mobile-intro">
+                <h1>Sessions</h1>
+                <p>Chaque session a son assistant et son QR code.</p>
+                <button type="button" className="btn btn-brand btn-lg btn-block" onClick={() => setDialog("new")}>
+                  <PlusIcon size={18} weight="bold" /> Nouvelle session
                 </button>
               </div>
-            </div>
-            {conversationsBlock}
-          </>
-        )}
+              <div className="mobile-stack">
+                {demoBanner}
+                {noticeBar}
+              </div>
+              <div className="sessions">
+                <SpaceList spaces={spaces} activeId={spaceId} onSelect={selectSpace} roomy />
+              </div>
+            </>
+          )}
 
-        {view === "chat" && chatScreen(true)}
+          {view === "space" && space && (
+            <>
+              <div className="mobile-head">
+                <button type="button" className="icon-btn" onClick={() => go("spaces", true)} aria-label="Retour aux sessions">
+                  <ArrowLeftIcon size={20} />
+                </button>
+                <span className="spacer" />
+                <button type="button" className="icon-btn" onClick={() => setDialog("edit")} aria-label="Paramètres">
+                  <GearSixIcon size={20} />
+                </button>
+              </div>
+              <div className="mobile-intro">
+                <h1>{space.name}</h1>
+                <div className="main-meta" style={{ marginBottom: 14 }}>
+                  {spaceMeta}
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  <button type="button" className="btn btn-brand btn-lg" style={{ flex: 1 }} onClick={() => setDialog("share")}>
+                    <QrCodeIcon size={18} /> Partager
+                  </button>
+                  <button type="button" className="btn btn-lg" style={{ flex: 1 }} onClick={testMyself}>
+                    <ChatCircleDotsIcon size={18} /> Tester
+                  </button>
+                </div>
+              </div>
+              {conversationsBlock}
+            </>
+          )}
+
+          {view === "chat" && chatScreen(true)}
+        </div>
         {dialogs}
       </div>
     );
@@ -377,135 +404,165 @@ export function Workspace(props: WorkspaceProps) {
 
   // ---------------- desktop
   return (
-    <div className={`app${panel === "connections" ? " wide-left" : ""}`}>
-      <header className="topbar">
-        <Brand tag="Playground" />
-        <span className="spacer" />
-        {space && (
-          <div className="topbar-title" title={space.name}>
-            {space.name}
-          </div>
-        )}
-        <span className="spacer" />
-        {space && (
-          <>
-            <button type="button" className="btn" onClick={() => setDialog("edit")}>
-              <GearSixIcon size={17} /> Paramètres
-            </button>
-            <button type="button" className="btn btn-brand" onClick={() => setDialog("share")}>
-              <QrCodeIcon size={17} /> Partager
-            </button>
-          </>
-        )}
-        <ThemeToggle />
-      </header>
+    <div className="shell">
+      <aside className="sidebar" aria-label="Navigation">
+        <div className="sidebar-top">
+          <Brand />
+        </div>
 
-      <nav className="rail" aria-label="Navigation">
-        <button
-          type="button"
-          className={`icon-btn${panel === "spaces" ? " active" : ""}`}
-          onClick={() => setPanel("spaces")}
-          aria-label="Sessions"
-          title="Sessions"
-        >
-          <ChatsCircleIcon size={21} />
+        <button type="button" className="btn btn-brand btn-block" onClick={() => setDialog("new")}>
+          <PlusIcon size={16} weight="bold" /> Nouvelle session
         </button>
-        <button
-          type="button"
-          className={`icon-btn${panel === "connections" ? " active" : ""}`}
-          onClick={() => setPanel("connections")}
-          aria-label="Connexions"
-          title="Connexions"
-        >
-          <PlugsConnectedIcon size={21} />
-        </button>
-        <span className="grow" />
-        {privateMode && (
-          <button type="button" className="icon-btn" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter">
-            <SignOutIcon size={20} />
+
+        <div className="side-scroll">
+          <div className="side-label">Sessions</div>
+          <SpaceList spaces={spaces} activeId={panel === "spaces" ? spaceId : null} onSelect={selectSpace} />
+        </div>
+
+        <div className="sidebar-bottom">
+          {demoBanner}
+          <button type="button" className={`side-item${panel === "connections" ? " active" : ""}`} onClick={openConnections}>
+            <PlugsConnectedIcon size={19} />
+            <span className="side-item-body">
+              <span className="side-item-title">Connexions</span>
+            </span>
+            <span className="side-count">{providers.filter((p) => p.type !== "demo").length}</span>
           </button>
-        )}
-      </nav>
+          <div className="side-footer">
+            <span className="faint">Parley</span>
+            <ThemeToggle />
+            {privateMode && (
+              <button type="button" className="icon-btn" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter">
+                <SignOutIcon size={19} />
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
 
       {panel === "connections" ? (
-        <aside className="panel panel-list span-2" aria-label="Connexions">
+        <main className="main" key="connections">
           <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} />
-        </aside>
-      ) : (
-        <>
-          <aside className="panel panel-list" aria-label="Sessions">
-            <div className="panel-head">
-              <h2>Sessions</h2>
-              <button type="button" className="btn btn-brand" onClick={() => setDialog("new")}>
-                <PlusIcon size={16} weight="bold" /> Nouvelle
+        </main>
+      ) : space ? (
+        <main className="main" key={space.id}>
+          <header className="main-head">
+            <Avatar name={space.assistantName} size={40} color="var(--brand)" />
+            <div className="main-title">
+              <h1 title={space.name}>{space.name}</h1>
+              <div className="main-meta">{spaceMeta}</div>
+            </div>
+            <div className="main-actions">
+              <button type="button" className="icon-btn" onClick={() => setDialog("edit")} aria-label="Paramètres de la session" title="Paramètres">
+                <GearSixIcon size={19} />
+              </button>
+              <button type="button" className="btn" onClick={testMyself}>
+                <ChatCircleDotsIcon size={17} /> Tester
+              </button>
+              <button type="button" className="btn btn-brand" onClick={() => setDialog("share")}>
+                <QrCodeIcon size={17} /> Partager
               </button>
             </div>
-            {demoBanner}
-            {noticeBar}
-            <SpaceList spaces={spaces} providers={providers} activeId={spaceId} onSelect={selectSpace} onNew={() => setDialog("new")} />
-          </aside>
+          </header>
 
-          <aside className="panel panel-conversations" aria-label="Conversations">
-            <div className="panel-head">
-              <h2>Conversations</h2>
-              {space && (
-                <button type="button" className="btn" onClick={testMyself} title="Discuter vous-même avec l'assistant">
-                  <UserIcon size={16} /> Tester
-                </button>
-              )}
-            </div>
-            {space ? conversationsBlock : <div className="empty-list">Choisissez ou créez une session.</div>}
-          </aside>
-        </>
-      )}
+          <div className="split">
+            <section className="conv-pane" aria-label="Conversations">
+              <div className="pane-head">
+                <h2>Conversations</h2>
+                <span className="side-count">{conversations.length}</span>
+              </div>
+              {noticeBar && <div style={{ padding: "0 16px 10px" }}>{noticeBar}</div>}
+              {conversationsBlock}
+            </section>
 
-      <main className="canvas">
-        <div className="segmented" role="group" aria-label="Aperçu">
-          <button type="button" aria-pressed={device === "desktop"} onClick={() => setDeviceMode("desktop")} title="Bureau">
-            <DesktopIcon size={18} />
-            <span className="sr-only">Bureau</span>
-          </button>
-          <button type="button" aria-pressed={device === "phone"} onClick={() => setDeviceMode("phone")} title="Téléphone">
-            <DeviceMobileIcon size={18} />
-            <span className="sr-only">Téléphone</span>
-          </button>
-        </div>
-        <div className={`device ${device}`}>
-          {showChat ? (
-            chatScreen(false)
-          ) : (
-            <div className="chat-empty" style={{ height: "100%" }}>
-              {space ? (
-                <div>
-                  <Avatar name={space.assistantName} size={56} color="var(--brand)" />
-                  <h3>{space.assistantName}</h3>
-                  <p>
-                    {conversations.length
-                      ? "Choisissez une conversation pour la relire, ou testez vous-même."
-                      : "Partagez le QR code pour que d'autres personnes testent, ou essayez vous-même."}
-                  </p>
-                  <div className="chips">
-                    <button type="button" className="btn btn-brand" onClick={() => setDialog("share")}>
-                      <QrCodeIcon size={16} /> Afficher le QR code
-                    </button>
-                    <button type="button" className="btn" onClick={testMyself}>
-                      <UserIcon size={16} /> Tester moi-même
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <h3>Créez votre première session</h3>
-                  <p>Une session relie un assistant à un QR code. Chaque testeur y a ses propres conversations.</p>
-                  <button type="button" className="btn btn-brand" onClick={() => setDialog("new")}>
-                    <PlusIcon size={16} weight="bold" /> Nouvelle session
+            <section className="preview-pane" aria-label="Aperçu">
+              <div className="preview-bar">
+                <span>{readOnly ? "Lecture d'une conversation" : showChat ? "Vous testez l'assistant" : "Aperçu"}</span>
+                <div className="segmented" role="group" aria-label="Taille de l'aperçu">
+                  <button type="button" aria-pressed={device === "phone"} onClick={() => setDeviceMode("phone")} title="Téléphone">
+                    <DeviceMobileIcon size={16} />
+                    <span className="sr-only">Téléphone</span>
+                  </button>
+                  <button type="button" aria-pressed={device === "desktop"} onClick={() => setDeviceMode("desktop")} title="Bureau">
+                    <DesktopIcon size={16} />
+                    <span className="sr-only">Bureau</span>
                   </button>
                 </div>
-              )}
+              </div>
+              <div className={`device ${device}`}>
+                {showChat ? (
+                  chatScreen(false)
+                ) : (
+                  <div className="chat-empty" style={{ height: "100%" }}>
+                    <div>
+                      <Avatar name={space.assistantName} size={56} color="var(--brand)" />
+                      <h3>{space.assistantName}</h3>
+                      <p>
+                        {conversations.length
+                          ? "Choisissez une conversation à gauche pour la relire, ou testez vous-même."
+                          : "Partagez le QR code pour faire tester, ou essayez vous-même."}
+                      </p>
+                      <div className="chips">
+                        <button type="button" className="btn btn-brand" onClick={testMyself}>
+                          <ChatCircleDotsIcon size={16} /> Commencer un test
+                        </button>
+                        <button type="button" className="btn btn-ghost" onClick={() => setDialog("share")}>
+                          <QrCodeIcon size={16} /> Afficher le QR code
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+        </main>
+      ) : (
+        <main className="main" key="welcome">
+          <div className="welcome">
+            <div className="welcome-card">
+              <span className="empty-icon">
+                <ChatsCircleIcon size={26} />
+              </span>
+              <h2>Faites tester un assistant en trois étapes</h2>
+              <p>Une session relie un assistant à un QR code. Chaque testeur y a ses propres conversations.</p>
+              <ol className="welcome-steps stagger">
+                <li style={{ "--i": 0 } as CSSProperties}>
+                  <span className="step-num">1</span>
+                  <span>
+                    <strong>Connectez un modèle ou votre API</strong>
+                    OpenAI, Anthropic, Ollama ou n&apos;importe quel endpoint.
+                  </span>
+                </li>
+                <li style={{ "--i": 1 } as CSSProperties}>
+                  <span className="step-num">2</span>
+                  <span>
+                    <strong>Créez une session</strong>
+                    Un nom, un assistant, des instructions.
+                  </span>
+                </li>
+                <li style={{ "--i": 2 } as CSSProperties}>
+                  <span className="step-num">3</span>
+                  <span>
+                    <strong>Partagez le QR code</strong>
+                    Les testeurs discutent depuis leur téléphone, vous lisez tout ici.
+                  </span>
+                </li>
+              </ol>
+              <div className="row" style={{ justifyContent: "center" }}>
+                {!hasReal && (
+                  <button type="button" className="btn" onClick={openConnections}>
+                    <PlugsConnectedIcon size={16} /> Ajouter une connexion
+                  </button>
+                )}
+                <button type="button" className="btn btn-brand" onClick={() => setDialog("new")}>
+                  <PlusIcon size={16} weight="bold" /> Nouvelle session
+                </button>
+              </div>
             </div>
-          )}
-        </div>
-      </main>
+          </div>
+        </main>
+      )}
 
       {dialogs}
     </div>

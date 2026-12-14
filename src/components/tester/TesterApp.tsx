@@ -102,5 +102,11 @@ export function TesterApp({ space, testerName, initialConversations, maxInputCha
     );
   }
 
-  return <div className="mobile">{view === "list" ? list : screen(true)}</div>;
+  return (
+    <div className="mobile">
+      <div className={`view${view === "list" ? " back" : ""}`} key={view}>
+        {view === "list" ? list : screen(true)}
+      </div>
+    </div>
+  );
 }
