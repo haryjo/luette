@@ -902,7 +902,7 @@ export function ConnectionDialog({
             <section className="form-section" key="request">
               {section(
                 "Requête",
-                "Ce que Parley envoie à votre API à chaque message.",
+                "Ce que Luette envoie à votre API à chaque message.",
               )}
               <div className="field-group">
                 <label className="label" htmlFor="c-label">
@@ -1049,7 +1049,7 @@ export function ConnectionDialog({
             </section>
 
             <section className="form-section" key="response">
-              {section("Réponse", "Où Parley trouve le texte à afficher.")}
+              {section("Réponse", "Où Luette trouve le texte à afficher.")}
               <div className="field-group">
                 <span className="label">Format</span>
                 <div
@@ -1149,7 +1149,7 @@ export function ConnectionDialog({
             <section className="form-section" key="deferred">
               {section(
                 "Réponse différée",
-                "Quand un humain valide la réponse : Parley patiente et l'affiche dès qu'elle arrive.",
+                "Quand un humain valide la réponse : Luette patiente et l'affiche dès qu'elle arrive.",
                 <label className="switch">
                   <input
                     type="checkbox"

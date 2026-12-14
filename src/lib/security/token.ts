@@ -7,7 +7,7 @@
 import { getSecret } from "./secret";
 
 /** Name of the session cookie. */
-export const SESSION_COOKIE = "parley_session";
+export const SESSION_COOKIE = "luette_session";
 
 /** Owner signed in with the access code (session cookie). */
 export interface OwnerToken {

@@ -56,7 +56,7 @@ export function streamReply(
         try {
           await onFinish?.(result);
         } catch (error) {
-          console.error("[parley] could not save reply:", error);
+          console.error("[luette] could not save reply:", error);
         }
         try {
           controller.close();
@@ -81,7 +81,7 @@ function describeError(error: unknown): string {
   if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return "Le fournisseur a mis trop de temps à répondre.";
   }
-  console.error("[parley] chat error:", error);
+  console.error("[luette] chat error:", error);
   if (error instanceof TypeError) return "Impossible de joindre le fournisseur (réseau ou URL).";
   return error instanceof Error ? error.message.slice(0, 300) : "Erreur inattendue.";
 }

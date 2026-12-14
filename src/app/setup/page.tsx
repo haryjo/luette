@@ -17,7 +17,7 @@ export default function SetupPage() {
       <div className="access-card">
         <Brand />
         <div>
-          <h1>Bienvenue sur Parley</h1>
+          <h1>Bienvenue sur Luette</h1>
           <p>Deux minutes pour démarrer : choisissez votre code d&apos;accès, puis ajoutez une connexion.</p>
         </div>
         <ul className="steps">

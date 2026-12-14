@@ -23,14 +23,14 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 
-RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs parley
+RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs luette
 
 # Standalone server + static assets only (no source, no dev dependencies).
-COPY --from=builder --chown=parley:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=parley:nodejs /app/.next/static ./.next/static
-RUN mkdir -p config data && chown parley:nodejs config data
+COPY --from=builder --chown=luette:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=luette:nodejs /app/.next/static ./.next/static
+RUN mkdir -p config data && chown luette:nodejs config data
 
-USER parley
+USER luette
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

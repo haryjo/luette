@@ -1,18 +1,18 @@
-# Contributing to Parley
+# Contributing to Luette
 
-Thanks for taking the time to help. Parley is a small project: issues, fixes, new provider types and translations are all welcome.
+Thanks for taking the time to help. Luette is a small project: issues, fixes, new provider types and translations are all welcome.
 
 ## Before you start
 
 - For a bug, open an issue with the steps to reproduce, what you expected and what happened. Remove API keys and personal data from logs.
-- For a new feature, open an issue first so we can agree on the approach. Parley aims to stay small: one command to run, no database, nothing superfluous.
+- For a new feature, open an issue first so we can agree on the approach. Luette aims to stay small: one command to run, no database, nothing superfluous.
 - Security problems go through [SECURITY.md](SECURITY.md), not public issues.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/haryjo/parley.git
-cd parley
+git clone https://github.com/haryjo/luette.git
+cd luette
 npm install
 npm run dev
 ```

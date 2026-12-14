@@ -1,5 +1,5 @@
 /*
-  Brand logos of the services Parley connects to, from @lobehub/icons-static-svg (MIT).
+  Brand logos of the services Luette connects to, from @lobehub/icons-static-svg (MIT).
   Generated file: names and logos belong to their owners and only identify each service.
 */
 

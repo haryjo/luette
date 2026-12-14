@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       // New id per test: APIs that group messages by conversation (tickets…)
       // start fresh instead of answering with an older reply.
       conversationId: `connection-test-${randomId(4)}`,
-      userName: "Test Parley",
+      userName: "Test Luette",
       onDeferred: (state) => (deferred = state),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
     })) {
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     }
     return Response.json({
       ok: true,
-      text: `Message accepté, réponse différée : Parley interrogera ${deferred.url} toutes les ${deferred.intervalSeconds} s.${check}`,
+      text: `Message accepté, réponse différée : Luette interrogera ${deferred.url} toutes les ${deferred.intervalSeconds} s.${check}`,
       raw: raw || undefined,
       model: provider.defaultModel,
       ms: Date.now() - started,

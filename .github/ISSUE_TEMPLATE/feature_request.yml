@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea for Parley
+description: Suggest an idea for Luette
 labels: [enhancement]
 body:
   - type: textarea

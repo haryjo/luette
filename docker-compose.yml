@@ -1,8 +1,8 @@
 services:
-  parley:
+  luette:
     build: .
-    image: parley:latest
-    container_name: parley
+    image: luette:latest
+    container_name: luette
     restart: unless-stopped
     env_file:
       - .env
@@ -19,7 +19,7 @@ services:
       - ./config:/app/config:ro
       # Sessions, connections (encrypted keys), owner code and secret.
       # A named volume keeps the right file permissions on every OS.
-      - parley-data:/app/data
+      - luette-data:/app/data
 
 volumes:
-  parley-data:
+  luette-data:

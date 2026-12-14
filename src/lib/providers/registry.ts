@@ -82,7 +82,7 @@ function interpolateEnv<T>(value: T): T {
   if (typeof value === "string") {
     return value.replace(/\$\{(\w+)\}/g, (_, name: string) => {
       const resolved = process.env[name];
-      if (resolved === undefined) console.warn(`[parley] variable d'environnement manquante : ${name}`);
+      if (resolved === undefined) console.warn(`[luette] variable d'environnement manquante : ${name}`);
       return resolved ?? "";
     }) as T;
   }
@@ -99,7 +99,7 @@ function parseJsonEnv(name: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {
-    console.warn(`[parley] ${name} n'est pas un JSON valide, ignoré.`);
+    console.warn(`[luette] ${name} n'est pas un JSON valide, ignoré.`);
     return undefined;
   }
 }
@@ -170,7 +170,7 @@ function fromFile(): ProviderConfig[] {
     return fileSchema.parse(raw).providers;
   } catch (error) {
     const reason = error instanceof z.ZodError ? z.prettifyError(error) : String(error);
-    console.error(`[parley] ${settings.providersConfigPath} invalide :\n${reason}`);
+    console.error(`[luette] ${settings.providersConfigPath} invalide :\n${reason}`);
     return [];
   }
 }
@@ -206,7 +206,7 @@ function staticEntries(): StaticEntry[] {
   ];
   for (const { config, source } of all) {
     if (seen.has(config.id)) {
-      console.warn(`[parley] fournisseur "${config.id}" défini deux fois, seul le premier est gardé.`);
+      console.warn(`[luette] fournisseur "${config.id}" défini deux fois, seul le premier est gardé.`);
       continue;
     }
     seen.add(config.id);
@@ -268,7 +268,7 @@ function uiProviders(): ChatProvider[] {
     if (!connection.enabled) continue;
     const secrets = revealSecrets(connection);
     if (secrets.apiKey === null || secrets.headers.some((h) => h.value === null)) {
-      console.warn(`[parley] clé illisible pour "${connection.label}" : ressaisissez-la dans Connexions.`);
+      console.warn(`[luette] clé illisible pour "${connection.label}" : ressaisissez-la dans Connexions.`);
       continue;
     }
     providers.push(build(configFromConnection(connection, secrets)));

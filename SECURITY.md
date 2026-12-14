@@ -10,7 +10,7 @@ Use GitHub's private reporting instead: **Security → Report a vulnerability** 
 
 Only the latest release receives security fixes.
 
-## How Parley protects data
+## How Luette protects data
 
 - API keys and header values saved from the interface are encrypted (AES-256-GCM) with a key derived from the server secret, and are never sent back to the browser.
 - The owner code is hashed with scrypt. Sessions and share links are HMAC-signed tokens with an expiration date.
@@ -23,5 +23,5 @@ Only the latest release receives security fixes.
 
 - Choose the owner code right after deploying (or set `ACCESS_CODE`): until then, the first visitor can claim the instance.
 - Never use `OPEN_MODE=true` on a server reachable from the internet: anybody could add connections and make the server call any URL.
-- Serve Parley over HTTPS behind a reverse proxy and set `TRUST_PROXY=true` so rate limiting sees real client IPs.
+- Serve Luette over HTTPS behind a reverse proxy and set `TRUST_PROXY=true` so rate limiting sees real client IPs.
 - The owner can point custom connections to any URL, including private network addresses (needed for local models). Treat the owner code like a server password.

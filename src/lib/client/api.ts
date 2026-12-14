@@ -1,4 +1,4 @@
-/** Browser-side calls to the Parley API. */
+/** Browser-side calls to the Luette API. */
 import type { ConnectionInput } from "@/lib/connections/schema";
 import type { ConnectionView } from "@/lib/connections/types";
 import type { PublicProvider } from "@/lib/providers/types";

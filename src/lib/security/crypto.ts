@@ -8,6 +8,7 @@ import { getSecret } from "./secret";
  * they then have to be typed again.
  */
 
+// The label keeps the project's former name: changing it would make every saved key unreadable.
 const key = () => createHash("sha256").update(`parley:encryption:${getSecret()}`).digest();
 
 export function encrypt(plain: string): string {

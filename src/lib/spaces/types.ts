@@ -44,7 +44,7 @@ export interface StoredMessage {
   error?: string;
   /** The reply was interrupted (stop button, closed tab…). */
   stopped?: boolean;
-  /** The answer is expected later (a human validates it): Parley polls for it. */
+  /** The answer is expected later (a human validates it): Luette polls for it. */
   waiting?: WaitingReply;
 }
 

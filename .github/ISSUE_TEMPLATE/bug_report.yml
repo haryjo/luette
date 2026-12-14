@@ -12,7 +12,7 @@ body:
   - type: dropdown
     id: install
     attributes:
-      label: How do you run Parley?
+      label: How do you run Luette?
       options:
         - Docker Compose
         - Prebuilt image (ghcr.io)

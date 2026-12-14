@@ -7,7 +7,7 @@ const polling = new Set<string>();
 
 /**
  * Replies validated later by a human are fetched "on read": when someone
- * opens the conversation (the tester waiting, or the owner), Parley asks the
+ * opens the conversation (the tester waiting, or the owner), Luette asks the
  * API again, at most once per interval. No background job to run, nothing
  * lost on restart, and nobody polls a conversation nobody looks at.
  */
@@ -32,7 +32,7 @@ export async function settleWaiting(space: Space, conversation: Conversation): P
           text = await provider.poll(waiting, AbortSignal.timeout(10_000));
         } catch (error) {
           // Temporary failure: keep waiting, try again at the next interval.
-          console.warn("[parley] relève d'une réponse différée impossible :", error instanceof Error ? error.message : error);
+          console.warn("[luette] relève d'une réponse différée impossible :", error instanceof Error ? error.message : error);
         }
       }
     }

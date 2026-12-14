@@ -17,7 +17,7 @@ const llm = {
   apiKey: secret,
 };
 
-/** Replies validated later by a human: Parley polls an address until the reply appears. */
+/** Replies validated later by a human: Luette polls an address until the reply appears. */
 export const deferredSchema = z.object({
   when: z.enum(["empty", "always"]),
   url: z

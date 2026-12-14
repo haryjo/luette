@@ -9,7 +9,7 @@ export type Actor =
   | { kind: "owner"; sid: string; name: string; number: 0 }
   | { kind: "tester"; sid: string; name: string; number: number };
 
-export const testerCookie = (spaceId: string) => `parley_t_${spaceId}`;
+export const testerCookie = (spaceId: string) => `luette_t_${spaceId}`;
 
 export const testerName = (name: string, number: number) => name.trim() || `Testeur ${number}`;
 

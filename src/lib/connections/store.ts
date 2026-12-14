@@ -29,7 +29,7 @@ export function readConnections(): StoredConnection[] {
     cache = { mtime, items };
     return items;
   } catch (error) {
-    console.error("[parley] connections.json illisible :", error);
+    console.error("[luette] connections.json illisible :", error);
     return [];
   }
 }

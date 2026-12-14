@@ -27,7 +27,7 @@ export interface CustomProviderOptions {
     doneMarker?: string;
   };
   /**
-   * Replies that come later (a human validates them): after sending, Parley
+   * Replies that come later (a human validates them): after sending, Luette
    * polls `url` until a new text appears at `path`.
    */
   deferred?: DeferredOptions;

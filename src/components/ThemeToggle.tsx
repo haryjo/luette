@@ -22,8 +22,8 @@ export function ThemeToggle() {
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#161618" : "#ffffff");
-    save("parley:theme", next);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#141312" : "#fbfaf8");
+    save("luette:theme", next);
     listeners.forEach((l) => l());
   };
 
