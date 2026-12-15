@@ -194,4 +194,4 @@ Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). Service logos come from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT); names and logos belong to their owners and only identify each service. Avatars are generated locally with [DiceBear](https://www.dicebear.com) (CC0 styles).
+[MIT](LICENSE). Service logos come from [@lobehub/icons](https://github.com/lobehub/lobe-icons) (MIT); names and logos belong to their owners and only identify each service.

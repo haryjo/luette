@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-12-15
+
+### Changed
+- New logo: a quarter circle (an open mouth, or a speech bubble with its corner as the tail) with the uvula hanging inside.
+- Flat buttons: no glow under the main buttons, no halo on selected cards, no lift on hover.
+- Calmer avatars, drawn by Luette itself (no dependency): a soft tint with one geometric mark for assistants (echoing the logo), a simple silhouette for testers, solid orange for you. Colors follow the light and dark themes.
+
+### Removed
+- The DiceBear dependency.
+
 ## [1.8.0] - 2026-12-15
 
 ### Changed

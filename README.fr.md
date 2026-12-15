@@ -559,7 +559,7 @@ src/
 └── styles/globals.css        Thème et styles
 ```
 
-Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale orange `#FF6A2B` (texte foncé `#1B0E05` dessus) et accent indigo `#6D6AFF`, définies avec les autres couleurs en variables CSS en haut de `globals.css`. Avatars générés localement avec [DiceBear](https://www.dicebear.com) (styles CC0) : formes abstraites pour les assistants, visages pour les testeurs.
+Interface : police [Inter](https://rsms.me/inter/), icônes [Phosphor](https://phosphoricons.com), couleur principale orange `#FF6A2B` (texte foncé `#1B0E05` dessus) et accent indigo `#6D6AFF`, définies avec les autres couleurs en variables CSS en haut de `globals.css`. Avatars dessinés par Luette (`src/components/Avatar.tsx`) : une teinte douce et une forme géométrique pour les assistants, une silhouette pour les testeurs.
 
 ### API des sessions de test
 
