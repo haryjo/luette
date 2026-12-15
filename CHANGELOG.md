@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.8.2] - 2026-12-15
+
+### Fixed
+- With no connection yet, "Connexions" and "Ajouter une connexion" seemed to do nothing (the page was already open). They now open the add form.
+- The banner no longer talks about the demo model when the demo is turned off.
+
 ## [1.8.1] - 2026-12-15
 
 ### Changed

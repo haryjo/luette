@@ -1,6 +1,6 @@
 {
   "name": "luette",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "private": true,
   "description": "Open-source playground to test AI chats: connect any LLM or your own agent API, share it with a QR code, review every session.",
   "keywords": [
