@@ -47,12 +47,20 @@ interface ConnectionsPanelProps {
   onProvidersChange: (providers: PublicProvider[]) => void;
   /** Opens the "new connection" form right away (first launch). */
   startWithForm?: boolean;
+  /** Changes each time the parent asks to open the "add" form. */
+  formRequest?: number;
 }
 
 /** List of chat backends, with add / edit / enable. */
-export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithForm }: ConnectionsPanelProps) {
+export function ConnectionsPanel({ canChangeCode, onProvidersChange, startWithForm, formRequest = 0 }: ConnectionsPanelProps) {
   const [connections, setConnections] = useState<ConnectionView[] | null>(null);
-  const [editing, setEditing] = useState<ConnectionView | "new" | null>(startWithForm ? "new" : null);
+  const [editing, setEditing] = useState<ConnectionView | "new" | null>(startWithForm || formRequest > 0 ? "new" : null);
+  const [seenRequest, setSeenRequest] = useState(formRequest);
+  if (formRequest !== seenRequest) {
+    // A new request from the parent while the page is already open.
+    setSeenRequest(formRequest);
+    setEditing("new");
+  }
   const [codeOpen, setCodeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

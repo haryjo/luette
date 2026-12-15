@@ -73,6 +73,8 @@ export function Workspace(props: WorkspaceProps) {
   const [drafting, setDrafting] = useState(false);
   const [panel, setPanel] = useState<Panel>(needsConnection ? "connections" : "spaces");
   const [firstConnection] = useState(needsConnection);
+  // Bumped to ask the connections page to open its "add" form.
+  const [formRequest, setFormRequest] = useState(0);
   const [view, setView] = useState<MobileView>(needsConnection ? "connections" : "spaces");
   const [back, setBack] = useState(false);
   const [device, setDevice] = useState<Device>("phone");
@@ -235,16 +237,19 @@ export function Workspace(props: WorkspaceProps) {
       />
     );
 
-  const openConnections = () => {
+  /** Shows the connections; with nothing connected yet, opens the "add" form too. */
+  const openConnections = (withForm = !hasReal) => {
     setPanel("connections");
     go("connections");
+    if (withForm) setFormRequest((n) => n + 1);
   };
 
+  const hasDemo = providers.some((p) => p.type === "demo");
   const demoBanner = !hasReal && (
-    <button type="button" className="banner" onClick={openConnections}>
+    <button type="button" className="banner" onClick={() => openConnections(true)}>
       <PlugsConnectedIcon size={18} />
       <span>
-        Seul le modèle démo est disponible. <strong>Ajouter une connexion</strong>
+        {hasDemo ? "Seul le modèle démo est disponible." : "Aucun modèle connecté."} <strong>Ajouter une connexion</strong>
       </span>
     </button>
   );
@@ -330,7 +335,7 @@ export function Workspace(props: WorkspaceProps) {
                 <span className="spacer" />
                 <ThemeToggle />
               </div>
-              <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} />
+              <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} formRequest={formRequest} />
             </>
           )}
 
@@ -339,7 +344,7 @@ export function Workspace(props: WorkspaceProps) {
               <div className="mobile-head">
                 <Brand />
                 <span className="spacer" />
-                <button type="button" className="icon-btn" onClick={openConnections} aria-label="Connexions">
+                <button type="button" className="icon-btn" onClick={() => openConnections()} aria-label="Connexions">
                   <PlugsConnectedIcon size={20} />
                 </button>
                 <ThemeToggle />
@@ -421,7 +426,7 @@ export function Workspace(props: WorkspaceProps) {
 
         <div className="sidebar-bottom">
           {demoBanner}
-          <button type="button" className={`side-item${panel === "connections" ? " active" : ""}`} onClick={openConnections}>
+          <button type="button" className={`side-item${panel === "connections" ? " active" : ""}`} onClick={() => openConnections()}>
             <PlugsConnectedIcon size={19} />
             <span className="side-item-body">
               <span className="side-item-title">Connexions</span>
@@ -442,7 +447,7 @@ export function Workspace(props: WorkspaceProps) {
 
       {panel === "connections" ? (
         <main className="main" key="connections">
-          <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} />
+          <ConnectionsPanel canChangeCode={canChangeCode} onProvidersChange={updateProviders} startWithForm={firstConnection} formRequest={formRequest} />
         </main>
       ) : space ? (
         <main className="main" key={space.id}>
@@ -551,7 +556,7 @@ export function Workspace(props: WorkspaceProps) {
               </ol>
               <div className="row" style={{ justifyContent: "center" }}>
                 {!hasReal && (
-                  <button type="button" className="btn" onClick={openConnections}>
+                  <button type="button" className="btn" onClick={() => openConnections()}>
                     <PlugsConnectedIcon size={16} /> Ajouter une connexion
                   </button>
                 )}
