@@ -26,7 +26,6 @@
   --brand-ink: #1b0e05;
   --brand-soft: rgb(255 106 43 / 0.14);
   --brand-text: #ff8f5c;
-  --brand-glow: rgb(255 106 43 / 0.55);
 
   /* Accent: electric indigo, for secondary highlights */
   --accent: #6d6aff;
@@ -69,7 +68,6 @@
   --faint: #918a82;
   --brand-soft: rgb(255 106 43 / 0.1);
   --brand-text: #c2410c;
-  --brand-glow: rgb(255 106 43 / 0.45);
   --accent-soft: rgb(109 106 255 / 0.1);
   --accent-text: #4b46d8;
   --bubble-in: #f0eee9;
@@ -289,7 +287,6 @@ code {
   border-color: transparent;
   color: var(--brand-ink);
   font-weight: 600;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 18px -8px var(--brand-glow);
 }
 
 .btn-brand:hover:not(:disabled) {
@@ -519,20 +516,38 @@ code {
   flex: none;
   overflow: hidden;
   border-radius: 50%;
+  background: var(--av-bg);
+  color: var(--av-fg);
   user-select: none;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06) inset;
 }
 
 /* Assistants get a rounded square, people a circle. */
 .avatar.assistant {
-  border-radius: 30%;
+  border-radius: 28%;
 }
 
 .avatar svg {
   display: block;
   width: 100%;
   height: 100%;
+  fill: currentColor;
 }
+
+/* Soft tints: light background and strong mark, inverted for the dark theme. */
+.avatar.t0 { --av-bg: #3a2216; --av-fg: #ff8f5c; }
+.avatar.t1 { --av-bg: #26254a; --av-fg: #a5a3ff; }
+.avatar.t2 { --av-bg: #33291d; --av-fg: #e0a96d; }
+.avatar.t3 { --av-bg: #183126; --av-fg: #5fd09a; }
+.avatar.t4 { --av-bg: #3a1d27; --av-fg: #f2849f; }
+.avatar.t5 { --av-bg: #1b2a3d; --av-fg: #7fb0f7; }
+.avatar.owner { --av-bg: var(--brand); --av-fg: var(--brand-ink); }
+
+[data-theme="light"] .avatar.t0 { --av-bg: #ffe4d6; --av-fg: #e8590c; }
+[data-theme="light"] .avatar.t1 { --av-bg: #e4e3ff; --av-fg: #5b57f0; }
+[data-theme="light"] .avatar.t2 { --av-bg: #f3e8d8; --av-fg: #a8692c; }
+[data-theme="light"] .avatar.t3 { --av-bg: #d9f1e4; --av-fg: #23845a; }
+[data-theme="light"] .avatar.t4 { --av-bg: #fbe0e7; --av-fg: #d1456a; }
+[data-theme="light"] .avatar.t5 { --av-bg: #ddeafb; --av-fg: #2f6fd6; }
 
 .switch {
   position: relative;
@@ -656,7 +671,6 @@ code {
 .brand-mark {
   display: block;
   flex: none;
-  filter: drop-shadow(0 4px 10px rgb(255 106 43 / 0.35));
 }
 
 .brand-name {
@@ -1202,8 +1216,6 @@ code {
 
 .conn-card:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
 }
 
 .conn-card.off {
@@ -1926,7 +1938,6 @@ code {
 .choice[aria-pressed="true"] {
   border-color: var(--brand);
   background: var(--brand-soft);
-  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .choice svg {
@@ -2654,7 +2665,6 @@ details.advanced[open] > div {
   border-color: var(--brand);
   background: var(--brand-soft);
   color: var(--text);
-  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .link-btn {

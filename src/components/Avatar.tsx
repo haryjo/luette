@@ -1,45 +1,42 @@
-import { createAvatar } from "@dicebear/core";
-import { shapes, thumbs } from "@dicebear/collection";
-import { useMemo } from "react";
-
 /**
- * Generated avatars (DiceBear, CC0 styles): abstract shapes for assistants,
- * friendly faces for testers. The same name always gives the same picture.
+ * Calm, generated avatars: a soft tint and one simple shape.
+ * Assistants get a rounded square with a geometric mark (the logo's quarter
+ * circle, a half circle or a dot), people get a circle with a silhouette.
+ * The same name always gives the same picture; colors follow the theme.
  */
 export type AvatarKind = "assistant" | "person" | "owner";
 
-const ORANGE = "ff6a2b";
-const INDIGO = "6d6aff";
+const TINTS = 6;
 
-function svgFor(seed: string, kind: AvatarKind): string {
-  if (kind === "assistant") {
-    return createAvatar(shapes, {
-      seed,
-      backgroundColor: [ORANGE, INDIGO, "1f1b18", "ffb38a"],
-      shape1Color: [ORANGE, "ffd9c2", INDIGO, "fff4ec"],
-      shape2Color: [INDIGO, "ff9a5c", "ffd9c2", "1f1b18"],
-      shape3Color: ["fff4ec", "1f1b18", ORANGE, "c9c8ff"],
-    }).toString();
-  }
-  return createAvatar(thumbs, {
-    seed,
-    backgroundColor: kind === "owner" ? [ORANGE] : ["ffd9c2", "c9c8ff", "ffe6b3", "f7cfdc", "cdebd9", "d6e4ff"],
-    shapeColor: kind === "owner" ? ["1b0e05"] : [ORANGE, INDIGO, "ff9a5c", "e8456b", "2f9e6a", "3d7bf5"],
-    eyesColor: kind === "owner" ? ["ff6a2b"] : ["1b0e05"],
-    mouthColor: kind === "owner" ? ["ff6a2b"] : ["1b0e05"],
-    scale: 90,
-  }).toString();
+function hash(text: string): number {
+  let h = 2166136261;
+  for (const char of text.trim().toLowerCase()) h = Math.imul(h ^ char.charCodeAt(0), 16777619) >>> 0;
+  return h;
 }
 
+/** Marks drawn in a 40×40 box. */
+const MARKS = [
+  // quarter circles, one per corner
+  "M12 28V16a4 4 0 0 1 4-4 12 12 0 0 1 12 12 4 4 0 0 1-4 4Z",
+  "M28 28H16a4 4 0 0 1-4-4 12 12 0 0 1 12-12 4 4 0 0 1 4 4Z",
+  "M12 12h12a4 4 0 0 1 4 4 12 12 0 0 1-12 12 4 4 0 0 1-4-4Z",
+  // half circle, circle, two dots
+  "M10 24a10 10 0 0 1 20 0Z",
+  "M20 11a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z",
+  "M15 14.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm10 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z",
+];
+
+const PERSON = "M20 10.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM9.5 33c1-5.6 5.4-9 10.5-9s9.5 3.4 10.5 9Z";
+
 export function Avatar({ name, kind = "person", size = 36 }: { name: string; kind?: AvatarKind; size?: number }) {
-  const svg = useMemo(() => svgFor(kind === "owner" ? "owner" : name.trim().toLowerCase(), kind), [name, kind]);
+  const h = hash(name || "?");
+  const tint = kind === "owner" ? "owner" : `t${h % TINTS}`;
+  const path = kind === "assistant" ? MARKS[(h >>> 3) % MARKS.length] : PERSON;
   return (
-    <span
-      className={`avatar ${kind}`}
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-      // SVG generated locally from the name, no user markup.
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <span className={`avatar ${kind} ${tint}`} aria-hidden="true" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 40 40">
+        <path d={path} />
+      </svg>
+    </span>
   );
 }
