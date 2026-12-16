@@ -140,6 +140,10 @@ Providers can also come from the environment (`OPENAI_API_KEY`, `ANTHROPIC_API_K
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
+### Dokploy and other reverse proxies
+
+Use `docker-compose.dokploy.yml`: it publishes no host port (port 3000 is often taken, by Dokploy itself), the proxy reaches the container through the Docker network. In Dokploy set it as the *Compose Path*, add the domain in *Domains* (service `luette`, port 3000), and set `PUBLIC_URL`, `TRUST_PROXY=true` and `ACCESS_CODE` in *Environment*.
+
 ### Upgrading from Parley
 
 Luette was called Parley before 1.8.0. To keep your data with Docker Compose, copy the old volume once (replace `chat` with your project folder name):

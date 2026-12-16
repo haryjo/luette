@@ -475,6 +475,8 @@ docker compose down           # arrêter
 - Le port publié se règle avec `PORT` dans `.env`.
 - Pour joindre un serveur de modèles qui tourne sur la machine hôte (Ollama, LM Studio), utilisez `http://host.docker.internal:<port>`.
 
+**Dokploy ou autre serveur avec reverse proxy** : utilisez `docker-compose.dokploy.yml`. Il ne publie aucun port sur la machine (le port 3000 y est souvent déjà pris, par Dokploy lui-même) : le proxy joint le conteneur par le réseau Docker. Dans Dokploy, mettez ce fichier comme *Compose Path*, ajoutez le domaine dans l'onglet *Domains* (service `luette`, port 3000), et dans *Environment* : `PUBLIC_URL`, `TRUST_PROXY=true`, `ACCESS_CODE`.
+
 **Venir de Parley (ancien nom, avant la 1.8.0)** : le volume s'appelait `parley-data`. Pour garder sessions, connexions et code, copiez-le une fois dans le nouveau (remplacez `chat` par le nom du dossier du projet) :
 
 ```bash

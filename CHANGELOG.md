@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.8.3] - 2026-12-16
+
+### Added
+- `docker-compose.dokploy.yml` for Dokploy and other reverse proxies: no published host port, so it no longer fails with "port is already allocated".
+
 ## [1.8.2] - 2026-12-15
 
 ### Fixed

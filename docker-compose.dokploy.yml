@@ -1,0 +1,20 @@
+# Compose file for Dokploy (or any host behind a reverse proxy such as Traefik).
+# No published port: the proxy reaches the container on port 3000 through the
+# Docker network, so it never clashes with a port already used on the server.
+# In Dokploy: Compose Path = ./docker-compose.dokploy.yml, then add the domain
+# in the Domains tab (service "luette", port 3000).
+services:
+  luette:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+    expose:
+      - "3000"
+    volumes:
+      - luette-data:/app/data
+
+volumes:
+  luette-data:
